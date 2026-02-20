@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import { Client, ClientPlan } from "@/types/client";
-import { X, Save, User, Phone, Mail, Tv, Key, Lock, Calendar, FileText, Monitor } from "lucide-react";
+import { Client, ClientPlan, ClientPainel, ClientDuracaoPlano } from "@/types/client";
+import { X, Save, User, Phone, Mail, Tv, Key, Lock, Calendar, FileText, Monitor, LayoutGrid, MessageCircle, Clock, Link } from "lucide-react";
 
 interface ClientFormProps {
   client?: Client | null;
@@ -9,6 +9,8 @@ interface ClientFormProps {
 }
 
 const plans: ClientPlan[] = ["Basic", "Standard", "Premium", "Ultra"];
+const paineis: ClientPainel[] = ["UniTV", "Live"];
+const duracoes: ClientDuracaoPlano[] = ["30 dias", "90 dias"];
 
 const defaultForm = {
   name: "",
@@ -21,6 +23,10 @@ const defaultForm = {
   startDate: new Date().toISOString().split("T")[0],
   expirationDate: "",
   notes: "",
+  painel: "UniTV" as ClientPainel,
+  whatsapp: "",
+  duracaoPlano: "30 dias" as ClientDuracaoPlano,
+  linkPagamento: "",
 };
 
 export function ClientForm({ client, onSave, onClose }: ClientFormProps) {
@@ -40,6 +46,10 @@ export function ClientForm({ client, onSave, onClose }: ClientFormProps) {
         startDate: client.startDate,
         expirationDate: client.expirationDate,
         notes: client.notes,
+        painel: client.painel,
+        whatsapp: client.whatsapp,
+        duracaoPlano: client.duracaoPlano,
+        linkPagamento: client.linkPagamento,
       });
     } else {
       const next30 = new Date();
@@ -52,6 +62,7 @@ export function ClientForm({ client, onSave, onClose }: ClientFormProps) {
     const errs: typeof errors = {};
     if (!form.name.trim()) errs.name = "Nome obrigatório";
     if (!form.phone.trim()) errs.phone = "Telefone obrigatório";
+    if (!form.whatsapp.trim()) errs.whatsapp = "WhatsApp obrigatório";
     if (!form.username.trim()) errs.username = "Usuário obrigatório";
     if (!form.password.trim()) errs.password = "Senha obrigatória";
     if (!form.expirationDate) errs.expirationDate = "Data de vencimento obrigatória";
@@ -102,7 +113,7 @@ export function ClientForm({ client, onSave, onClose }: ClientFormProps) {
                   className="form-input"
                 />
               </Field>
-              <Field label="Telefone / WhatsApp" icon={<Phone className="w-4 h-4" />} error={errors.phone}>
+              <Field label="Telefone" icon={<Phone className="w-4 h-4" />} error={errors.phone}>
                 <input
                   type="text"
                   value={form.phone}
@@ -111,7 +122,16 @@ export function ClientForm({ client, onSave, onClose }: ClientFormProps) {
                   className="form-input"
                 />
               </Field>
-              <Field label="E-mail" icon={<Mail className="w-4 h-4" />} className="sm:col-span-2">
+              <Field label="WhatsApp" icon={<MessageCircle className="w-4 h-4" />} error={errors.whatsapp}>
+                <input
+                  type="text"
+                  value={form.whatsapp}
+                  onChange={(e) => set("whatsapp", e.target.value)}
+                  placeholder="(11) 99999-0000"
+                  className="form-input"
+                />
+              </Field>
+              <Field label="E-mail" icon={<Mail className="w-4 h-4" />}>
                 <input
                   type="email"
                   value={form.email}
@@ -127,6 +147,15 @@ export function ClientForm({ client, onSave, onClose }: ClientFormProps) {
           <div className="space-y-3">
             <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Plano e Acesso</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Field label="Painel" icon={<LayoutGrid className="w-4 h-4" />}>
+                <select
+                  value={form.painel}
+                  onChange={(e) => set("painel", e.target.value as ClientPainel)}
+                  className="form-input"
+                >
+                  {paineis.map((p) => <option key={p} value={p}>{p}</option>)}
+                </select>
+              </Field>
               <Field label="Plano" icon={<Tv className="w-4 h-4" />}>
                 <select
                   value={form.plan}
@@ -134,6 +163,15 @@ export function ClientForm({ client, onSave, onClose }: ClientFormProps) {
                   className="form-input"
                 >
                   {plans.map((p) => <option key={p} value={p}>{p}</option>)}
+                </select>
+              </Field>
+              <Field label="Duração do Plano" icon={<Clock className="w-4 h-4" />}>
+                <select
+                  value={form.duracaoPlano}
+                  onChange={(e) => set("duracaoPlano", e.target.value as ClientDuracaoPlano)}
+                  className="form-input"
+                >
+                  {duracoes.map((d) => <option key={d} value={d}>{d}</option>)}
                 </select>
               </Field>
               <Field label="Dispositivos" icon={<Monitor className="w-4 h-4" />}>
@@ -188,6 +226,20 @@ export function ClientForm({ client, onSave, onClose }: ClientFormProps) {
                 />
               </Field>
             </div>
+          </div>
+
+          {/* Payment */}
+          <div className="space-y-3">
+            <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Pagamento</h3>
+            <Field label="Link de Pagamento" icon={<Link className="w-4 h-4" />}>
+              <input
+                type="text"
+                value={form.linkPagamento}
+                onChange={(e) => set("linkPagamento", e.target.value)}
+                placeholder="https://pag.ae/..."
+                className="form-input"
+              />
+            </Field>
           </div>
 
           {/* Notes */}

@@ -2,6 +2,10 @@ export type ClientStatus = "active" | "expiring" | "expired";
 
 export type ClientPlan = "Basic" | "Standard" | "Premium" | "Ultra";
 
+export type ClientPainel = "UniTV" | "Live";
+
+export type ClientDuracaoPlano = "30 dias" | "90 dias";
+
 export interface Client {
   id: string;
   name: string;
@@ -15,6 +19,10 @@ export interface Client {
   expirationDate: string;
   notes: string;
   createdAt: string;
+  painel: ClientPainel;
+  whatsapp: string;
+  duracaoPlano: ClientDuracaoPlano;
+  linkPagamento: string;
 }
 
 export function getClientStatus(expirationDate: string): ClientStatus {

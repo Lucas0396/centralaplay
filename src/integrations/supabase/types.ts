@@ -18,11 +18,14 @@ export type Database = {
         Row: {
           created_at: string
           devices: number
+          duracao_plano: string | null
           email: string | null
           expiration_date: string
           id: string
+          link_pagamento: string | null
           name: string
           notes: string | null
+          painel: string | null
           password: string
           phone: string
           plan: Database["public"]["Enums"]["client_plan"]
@@ -30,15 +33,19 @@ export type Database = {
           updated_at: string
           user_id: string
           username: string
+          whatsapp: string | null
         }
         Insert: {
           created_at?: string
           devices?: number
+          duracao_plano?: string | null
           email?: string | null
           expiration_date: string
           id?: string
+          link_pagamento?: string | null
           name: string
           notes?: string | null
+          painel?: string | null
           password: string
           phone: string
           plan?: Database["public"]["Enums"]["client_plan"]
@@ -46,15 +53,19 @@ export type Database = {
           updated_at?: string
           user_id: string
           username: string
+          whatsapp?: string | null
         }
         Update: {
           created_at?: string
           devices?: number
+          duracao_plano?: string | null
           email?: string | null
           expiration_date?: string
           id?: string
+          link_pagamento?: string | null
           name?: string
           notes?: string | null
+          painel?: string | null
           password?: string
           phone?: string
           plan?: Database["public"]["Enums"]["client_plan"]
@@ -62,6 +73,7 @@ export type Database = {
           updated_at?: string
           user_id?: string
           username?: string
+          whatsapp?: string | null
         }
         Relationships: []
       }
