@@ -4,12 +4,14 @@ import { ClientRow } from "@/components/ClientRow";
 import { ClientForm } from "@/components/ClientForm";
 import { StatsCard } from "@/components/StatsCard";
 import { Client, getClientStatus } from "@/types/client";
-import { Plus, Search, Tv2, Filter } from "lucide-react";
+import { Plus, Search, Tv2, Filter, LogOut, Loader2 } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
 
 type FilterStatus = "all" | "active" | "expiring" | "expired";
 
 const Index = () => {
-  const { clients, addClient, updateClient, deleteClient } = useClients();
+  const { clients, loading, addClient, updateClient, deleteClient } = useClients();
+  const { user, signOut } = useAuth();
   const [showForm, setShowForm] = useState(false);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
   const [search, setSearch] = useState("");
@@ -78,16 +80,25 @@ const Index = () => {
             </div>
             <div>
               <h1 className="font-bold text-foreground text-lg leading-none">IPTV Manager</h1>
-              <p className="text-muted-foreground text-xs">Gestão de clientes</p>
+              <p className="text-muted-foreground text-xs">{user?.email}</p>
             </div>
           </div>
-          <button
-            onClick={() => setShowForm(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity glow-primary animate-pulse-glow"
-          >
-            <Plus className="w-4 h-4" />
-            <span className="hidden sm:inline">Novo Cliente</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowForm(true)}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity glow-primary animate-pulse-glow"
+            >
+              <Plus className="w-4 h-4" />
+              <span className="hidden sm:inline">Novo Cliente</span>
+            </button>
+            <button
+              onClick={signOut}
+              title="Sair"
+              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/40 transition-colors"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </header>
 
@@ -134,42 +145,48 @@ const Index = () => {
 
           {/* Table */}
           <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-border bg-muted/20">
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Cliente</th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Plano</th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Acesso IPTV</th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Disp.</th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Vencimento</th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Status</th>
-                  <th className="py-3 px-4"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="py-12 text-center text-muted-foreground text-sm">
-                      {search || filterStatus !== "all"
-                        ? "Nenhum cliente encontrado com esse filtro."
-                        : "Nenhum cliente cadastrado ainda."}
-                    </td>
+            {loading ? (
+              <div className="py-16 flex items-center justify-center">
+                <Loader2 className="w-6 h-6 animate-spin text-primary" />
+              </div>
+            ) : (
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-border bg-muted/20">
+                    <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Cliente</th>
+                    <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Plano</th>
+                    <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Acesso IPTV</th>
+                    <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Disp.</th>
+                    <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Vencimento</th>
+                    <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Status</th>
+                    <th className="py-3 px-4"></th>
                   </tr>
-                ) : (
-                  filtered.map((client) => (
-                    <ClientRow
-                      key={client.id}
-                      client={client}
-                      onEdit={handleEdit}
-                      onDelete={handleDelete}
-                    />
-                  ))
-                )}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {filtered.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="py-12 text-center text-muted-foreground text-sm">
+                        {search || filterStatus !== "all"
+                          ? "Nenhum cliente encontrado com esse filtro."
+                          : "Nenhum cliente cadastrado ainda."}
+                      </td>
+                    </tr>
+                  ) : (
+                    filtered.map((client) => (
+                      <ClientRow
+                        key={client.id}
+                        client={client}
+                        onEdit={handleEdit}
+                        onDelete={handleDelete}
+                      />
+                    ))
+                  )}
+                </tbody>
+              </table>
+            )}
           </div>
 
-          {filtered.length > 0 && (
+          {!loading && filtered.length > 0 && (
             <div className="px-4 py-3 border-t border-border">
               <p className="text-xs text-muted-foreground">
                 Mostrando {filtered.length} de {clients.length} cliente{clients.length !== 1 ? "s" : ""}
