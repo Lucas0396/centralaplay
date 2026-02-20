@@ -1,88 +1,126 @@
 import { useState, useEffect, useCallback } from "react";
-import { Client } from "@/types/client";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 
-const STORAGE_KEY = "iptv_clients";
+export type ClientPlan = "Basic" | "Standard" | "Premium" | "Ultra";
 
-const SAMPLE_CLIENTS: Client[] = [
-  {
-    id: "1",
-    name: "João Silva",
-    phone: "(11) 99999-1234",
-    email: "joao@email.com",
-    plan: "Premium",
-    devices: 3,
-    username: "joaosilva",
-    password: "senha123",
-    startDate: "2025-01-15",
-    expirationDate: "2026-02-25",
-    notes: "Cliente VIP",
-    createdAt: "2025-01-15T10:00:00Z",
-  },
-  {
-    id: "2",
-    name: "Maria Souza",
-    phone: "(21) 98888-5678",
-    email: "maria@email.com",
-    plan: "Standard",
-    devices: 2,
-    username: "mariasouza",
-    password: "maria456",
-    startDate: "2025-12-01",
-    expirationDate: "2026-02-22",
-    notes: "",
-    createdAt: "2025-12-01T10:00:00Z",
-  },
-  {
-    id: "3",
-    name: "Carlos Oliveira",
-    phone: "(31) 97777-9012",
-    email: "carlos@email.com",
-    plan: "Basic",
-    devices: 1,
-    username: "carlos_tv",
-    password: "carlos789",
-    startDate: "2025-08-10",
-    expirationDate: "2026-02-10",
-    notes: "Reclamou do sinal",
-    createdAt: "2025-08-10T10:00:00Z",
-  },
-];
+export interface Client {
+  id: string;
+  name: string;
+  phone: string;
+  email: string;
+  plan: ClientPlan;
+  devices: number;
+  username: string;
+  password: string;
+  startDate: string;
+  expirationDate: string;
+  notes: string;
+  createdAt: string;
+}
+
+// Map DB row to Client type
+function rowToClient(row: Record<string, unknown>): Client {
+  return {
+    id: row.id as string,
+    name: row.name as string,
+    phone: row.phone as string,
+    email: (row.email as string) ?? "",
+    plan: row.plan as ClientPlan,
+    devices: row.devices as number,
+    username: row.username as string,
+    password: row.password as string,
+    startDate: row.start_date as string,
+    expirationDate: row.expiration_date as string,
+    notes: (row.notes as string) ?? "",
+    createdAt: row.created_at as string,
+  };
+}
 
 export function useClients() {
-  const [clients, setClients] = useState<Client[]>(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) return JSON.parse(stored);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(SAMPLE_CLIENTS));
-      return SAMPLE_CLIENTS;
-    } catch {
-      return SAMPLE_CLIENTS;
+  const { user } = useAuth();
+  const [clients, setClients] = useState<Client[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchClients = useCallback(async () => {
+    if (!user) return;
+    setLoading(true);
+    const { data, error } = await supabase
+      .from("clients")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (!error && data) {
+      setClients(data.map(rowToClient));
     }
-  });
+    setLoading(false);
+  }, [user]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(clients));
-  }, [clients]);
+    fetchClients();
+  }, [fetchClients]);
 
-  const addClient = useCallback((client: Omit<Client, "id" | "createdAt">) => {
-    const newClient: Client = {
-      ...client,
-      id: crypto.randomUUID(),
-      createdAt: new Date().toISOString(),
-    };
-    setClients((prev) => [newClient, ...prev]);
-    return newClient;
+  const addClient = useCallback(
+    async (client: Omit<Client, "id" | "createdAt">) => {
+      if (!user) return;
+      const { data, error } = await supabase
+        .from("clients")
+        .insert({
+          user_id: user.id,
+          name: client.name,
+          phone: client.phone,
+          email: client.email || null,
+          plan: client.plan,
+          devices: client.devices,
+          username: client.username,
+          password: client.password,
+          start_date: client.startDate,
+          expiration_date: client.expirationDate,
+          notes: client.notes,
+        })
+        .select()
+        .single();
+      if (!error && data) {
+        setClients((prev) => [rowToClient(data as Record<string, unknown>), ...prev]);
+      }
+    },
+    [user]
+  );
+
+  const updateClient = useCallback(
+    async (id: string, updates: Partial<Client>) => {
+      const dbUpdates: Record<string, unknown> = {};
+      if (updates.name !== undefined) dbUpdates.name = updates.name;
+      if (updates.phone !== undefined) dbUpdates.phone = updates.phone;
+      if (updates.email !== undefined) dbUpdates.email = updates.email;
+      if (updates.plan !== undefined) dbUpdates.plan = updates.plan;
+      if (updates.devices !== undefined) dbUpdates.devices = updates.devices;
+      if (updates.username !== undefined) dbUpdates.username = updates.username;
+      if (updates.password !== undefined) dbUpdates.password = updates.password;
+      if (updates.startDate !== undefined) dbUpdates.start_date = updates.startDate;
+      if (updates.expirationDate !== undefined) dbUpdates.expiration_date = updates.expirationDate;
+      if (updates.notes !== undefined) dbUpdates.notes = updates.notes;
+
+      const { data, error } = await supabase
+        .from("clients")
+        .update(dbUpdates)
+        .eq("id", id)
+        .select()
+        .single();
+      if (!error && data) {
+        setClients((prev) =>
+          prev.map((c) => (c.id === id ? rowToClient(data as Record<string, unknown>) : c))
+        );
+      }
+    },
+    []
+  );
+
+  const deleteClient = useCallback(async (id: string) => {
+    const { error } = await supabase.from("clients").delete().eq("id", id);
+    if (!error) {
+      setClients((prev) => prev.filter((c) => c.id !== id));
+    }
   }, []);
 
-  const updateClient = useCallback((id: string, updates: Partial<Client>) => {
-    setClients((prev) =>
-      prev.map((c) => (c.id === id ? { ...c, ...updates } : c))
-    );
-  }, []);
-
-  const deleteClient = useCallback((id: string) => {
-    setClients((prev) => prev.filter((c) => c.id !== id));
-  }, []);
-
-  return { clients, addClient, updateClient, deleteClient };
+  return { clients, loading, addClient, updateClient, deleteClient };
 }
