@@ -1,12 +1,192 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { useState, useMemo } from "react";
+import { useClients } from "@/hooks/useClients";
+import { ClientRow } from "@/components/ClientRow";
+import { ClientForm } from "@/components/ClientForm";
+import { StatsCard } from "@/components/StatsCard";
+import { Client, getClientStatus } from "@/types/client";
+import { Plus, Search, Tv2, Filter } from "lucide-react";
+
+type FilterStatus = "all" | "active" | "expiring" | "expired";
 
 const Index = () => {
+  const { clients, addClient, updateClient, deleteClient } = useClients();
+  const [showForm, setShowForm] = useState(false);
+  const [editingClient, setEditingClient] = useState<Client | null>(null);
+  const [search, setSearch] = useState("");
+  const [filterStatus, setFilterStatus] = useState<FilterStatus>("all");
+
+  const stats = useMemo(() => ({
+    total: clients.length,
+    active: clients.filter((c) => getClientStatus(c.expirationDate) === "active").length,
+    expiring: clients.filter((c) => getClientStatus(c.expirationDate) === "expiring").length,
+    expired: clients.filter((c) => getClientStatus(c.expirationDate) === "expired").length,
+  }), [clients]);
+
+  const filtered = useMemo(() => {
+    return clients.filter((c) => {
+      const matchesSearch =
+        !search ||
+        c.name.toLowerCase().includes(search.toLowerCase()) ||
+        c.phone.includes(search) ||
+        c.username.toLowerCase().includes(search.toLowerCase()) ||
+        c.email.toLowerCase().includes(search.toLowerCase());
+      const matchesStatus = filterStatus === "all" || getClientStatus(c.expirationDate) === filterStatus;
+      return matchesSearch && matchesStatus;
+    });
+  }, [clients, search, filterStatus]);
+
+  const handleEdit = (client: Client) => {
+    setEditingClient(client);
+    setShowForm(true);
+  };
+
+  const handleDelete = (id: string) => {
+    if (confirm("Tem certeza que deseja excluir este cliente?")) {
+      deleteClient(id);
+    }
+  };
+
+  const handleSave = (data: Omit<Client, "id" | "createdAt">) => {
+    if (editingClient) {
+      updateClient(editingClient.id, data);
+    } else {
+      addClient(data);
+    }
+    setEditingClient(null);
+  };
+
+  const handleClose = () => {
+    setShowForm(false);
+    setEditingClient(null);
+  };
+
+  const filterButtons: { label: string; value: FilterStatus }[] = [
+    { label: "Todos", value: "all" },
+    { label: "Ativos", value: "active" },
+    { label: "Expirando", value: "expiring" },
+    { label: "Vencidos", value: "expired" },
+  ];
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">Welcome to Your Blank App</h1>
-        <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
-      </div>
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-40">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-gradient-primary flex items-center justify-center glow-primary">
+              <Tv2 className="w-5 h-5 text-primary-foreground" />
+            </div>
+            <div>
+              <h1 className="font-bold text-foreground text-lg leading-none">IPTV Manager</h1>
+              <p className="text-muted-foreground text-xs">Gestão de clientes</p>
+            </div>
+          </div>
+          <button
+            onClick={() => setShowForm(true)}
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity glow-primary animate-pulse-glow"
+          >
+            <Plus className="w-4 h-4" />
+            <span className="hidden sm:inline">Novo Cliente</span>
+          </button>
+        </div>
+      </header>
+
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+        {/* Stats */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <StatsCard label="Total" value={stats.total} icon="total" />
+          <StatsCard label="Ativos" value={stats.active} icon="active" />
+          <StatsCard label="Expirando" value={stats.expiring} icon="expiring" />
+          <StatsCard label="Vencidos" value={stats.expired} icon="expired" />
+        </div>
+
+        {/* Table section */}
+        <div className="card-gradient border border-border rounded-xl overflow-hidden">
+          {/* Toolbar */}
+          <div className="p-4 border-b border-border flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Buscar por nome, telefone, usuário..."
+                className="w-full pl-9 pr-4 py-2 bg-muted/30 border border-border rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/20 transition-colors"
+              />
+            </div>
+            <div className="flex items-center gap-1.5 p-1 bg-muted/30 rounded-lg border border-border">
+              <Filter className="w-3.5 h-3.5 text-muted-foreground ml-1" />
+              {filterButtons.map(({ label, value }) => (
+                <button
+                  key={value}
+                  onClick={() => setFilterStatus(value)}
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                    filterStatus === value
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Table */}
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-border bg-muted/20">
+                  <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Cliente</th>
+                  <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Plano</th>
+                  <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Acesso IPTV</th>
+                  <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Disp.</th>
+                  <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Vencimento</th>
+                  <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Status</th>
+                  <th className="py-3 px-4"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-12 text-center text-muted-foreground text-sm">
+                      {search || filterStatus !== "all"
+                        ? "Nenhum cliente encontrado com esse filtro."
+                        : "Nenhum cliente cadastrado ainda."}
+                    </td>
+                  </tr>
+                ) : (
+                  filtered.map((client) => (
+                    <ClientRow
+                      key={client.id}
+                      client={client}
+                      onEdit={handleEdit}
+                      onDelete={handleDelete}
+                    />
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {filtered.length > 0 && (
+            <div className="px-4 py-3 border-t border-border">
+              <p className="text-xs text-muted-foreground">
+                Mostrando {filtered.length} de {clients.length} cliente{clients.length !== 1 ? "s" : ""}
+              </p>
+            </div>
+          )}
+        </div>
+      </main>
+
+      {/* Modal */}
+      {showForm && (
+        <ClientForm
+          client={editingClient}
+          onSave={handleSave}
+          onClose={handleClose}
+        />
+      )}
     </div>
   );
 };
