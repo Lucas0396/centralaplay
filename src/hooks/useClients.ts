@@ -4,6 +4,10 @@ import { useAuth } from "@/contexts/AuthContext";
 
 export type ClientPlan = "Basic" | "Standard" | "Premium" | "Ultra";
 
+export type ClientPainel = "UniTV" | "Live";
+
+export type ClientDuracaoPlano = "30 dias" | "90 dias";
+
 export interface Client {
   id: string;
   name: string;
@@ -17,6 +21,10 @@ export interface Client {
   expirationDate: string;
   notes: string;
   createdAt: string;
+  painel: ClientPainel;
+  whatsapp: string;
+  duracaoPlano: ClientDuracaoPlano;
+  linkPagamento: string;
 }
 
 // Map DB row to Client type
@@ -34,6 +42,10 @@ function rowToClient(row: Record<string, unknown>): Client {
     expirationDate: row.expiration_date as string,
     notes: (row.notes as string) ?? "",
     createdAt: row.created_at as string,
+    painel: ((row.painel as string) ?? "UniTV") as ClientPainel,
+    whatsapp: (row.whatsapp as string) ?? "",
+    duracaoPlano: ((row.duracao_plano as string) ?? "30 dias") as ClientDuracaoPlano,
+    linkPagamento: (row.link_pagamento as string) ?? "",
   };
 }
 
@@ -76,6 +88,10 @@ export function useClients() {
           start_date: client.startDate,
           expiration_date: client.expirationDate,
           notes: client.notes,
+          painel: client.painel,
+          whatsapp: client.whatsapp || null,
+          duracao_plano: client.duracaoPlano,
+          link_pagamento: client.linkPagamento || null,
         })
         .select()
         .single();
@@ -99,6 +115,10 @@ export function useClients() {
       if (updates.startDate !== undefined) dbUpdates.start_date = updates.startDate;
       if (updates.expirationDate !== undefined) dbUpdates.expiration_date = updates.expirationDate;
       if (updates.notes !== undefined) dbUpdates.notes = updates.notes;
+      if (updates.painel !== undefined) dbUpdates.painel = updates.painel;
+      if (updates.whatsapp !== undefined) dbUpdates.whatsapp = updates.whatsapp;
+      if (updates.duracaoPlano !== undefined) dbUpdates.duracao_plano = updates.duracaoPlano;
+      if (updates.linkPagamento !== undefined) dbUpdates.link_pagamento = updates.linkPagamento;
 
       const { data, error } = await supabase
         .from("clients")
