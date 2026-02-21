@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Client, ClientPlan, ClientPainel, ClientDuracaoPlano, calcularVencimento } from "@/types/client";
+import { toast } from "sonner";
 
 export type { Client, ClientPlan, ClientPainel, ClientDuracaoPlano };
 
@@ -96,8 +97,12 @@ export function useClients() {
         .insert(insertData)
         .select()
         .single();
-      if (!error && data) {
+      if (error) {
+        console.error("[APLAY] Erro ao salvar cliente:", error);
+        toast.error("Erro ao salvar cliente — verifique os campos.");
+      } else if (data) {
         setClients((prev) => [rowToClient(data as Record<string, unknown>), ...prev]);
+        toast.success("Cliente salvo com sucesso ✅");
       }
     },
     [user]
@@ -134,10 +139,14 @@ export function useClients() {
         .eq("id", id)
         .select()
         .single();
-      if (!error && data) {
+      if (error) {
+        console.error("[APLAY] Erro ao atualizar cliente:", error);
+        toast.error("Erro ao atualizar cliente.");
+      } else if (data) {
         setClients((prev) =>
           prev.map((c) => (c.id === id ? rowToClient(data as Record<string, unknown>) : c))
         );
+        toast.success("Cliente atualizado com sucesso ✅");
       }
     },
     []
