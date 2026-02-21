@@ -1,6 +1,12 @@
 export type ClientStatus = "active" | "expiring" | "expired";
 
-export type ClientPlan = "Basic" | "Standard" | "Premium" | "Ultra";
+// Plans per painel
+export const PLANS_BY_PAINEL = {
+  UNITV: ["Básico", "Família", "Gold", "VIP"] as const,
+  LIVE: ["Básico", "Plus", "Família"] as const,
+};
+
+export type ClientPlan = "Basic" | "Standard" | "Premium" | "Ultra" | "Básico" | "Família" | "Gold" | "VIP" | "Plus";
 
 export type ClientPainel = "UNITV" | "LIVE";
 
@@ -26,12 +32,19 @@ export interface Client {
   whatsapp: string;
   duracaoPlano: ClientDuracaoPlano;
   linkPagamento: string;
+  valorPlano: number;
 }
 
 // System payment links based on painel
 export const PAYMENT_LINKS: Record<ClientPainel, string> = {
   LIVE: "https://planosiptv.lovable.app",
   UNITV: "https://planosunitv.lovable.app",
+};
+
+// Default plan values
+export const DEFAULT_PLAN_VALUES: Record<ClientPainel, Record<string, number>> = {
+  LIVE: { "Básico": 25, "Plus": 25, "Família": 25 },
+  UNITV: { "Básico": 35, "Família": 35, "Gold": 35, "VIP": 35 },
 };
 
 export function calcularVencimento(painel: ClientPainel, dataRenovacao: string): string {
@@ -49,31 +62,27 @@ export function calcularVencimento(painel: ClientPainel, dataRenovacao: string):
   }
 }
 
-export function getClientStatus(expirationDate: string): ClientStatus {
-  const today = new Date();
-  const expDate = new Date(expirationDate);
-  const diffDays = Math.ceil((expDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+export function getDaysUntilExpiration(expirationDate: string): number {
+  const [ey, em, ed] = expirationDate.split("-").map(Number);
+  const now = new Date();
+  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const expMidnight = new Date(ey, em - 1, ed);
+  return Math.round((expMidnight.getTime() - todayMidnight.getTime()) / (1000 * 60 * 60 * 24));
+}
 
+export function getClientStatus(expirationDate: string): ClientStatus {
+  const diffDays = getDaysUntilExpiration(expirationDate);
   if (diffDays < 0) return "expired";
   if (diffDays <= 7) return "expiring";
   return "active";
 }
 
-export function getDaysUntilExpiration(expirationDate: string): number {
-  const today = new Date();
-  const expDate = new Date(expirationDate);
-  return Math.ceil((expDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-}
-
 export function getRenewalPriority(client: Client): RenewalPriority {
-  const status = getClientStatus(client.expirationDate);
   const days = getDaysUntilExpiration(client.expirationDate);
+  const status = getClientStatus(client.expirationDate);
 
-  // HIGH: active clients (renewed before expiration)
   if (status === "active" && days > 3) return "high";
-  // MEDIUM: expiring soon (within 3 days) or just expired (within 3 days)
   if (days >= -3 && days <= 3) return "medium";
-  // LOW: expired for more than 3 days
   return "low";
 }
 
@@ -83,12 +92,63 @@ export function formatDateBR(dateStr: string): string {
   return `${d}/${m}/${y}`;
 }
 
+export type MessagePhase = "7days" | "3days" | "today" | "default";
+
+export function getMessagePhase(expirationDate: string): MessagePhase {
+  const days = getDaysUntilExpiration(expirationDate);
+  if (days === 0) return "today";
+  if (days > 0 && days <= 3) return "3days";
+  if (days > 3 && days <= 7) return "7days";
+  return "default";
+}
+
 export function buildWhatsAppUrl(client: Client): string {
   const paymentLink = client.linkPagamento || PAYMENT_LINKS[client.painel];
   const vencimento = formatDateBR(client.expirationDate);
   const phone = client.phone.replace(/\D/g, "");
+  const phase = getMessagePhase(client.expirationDate);
 
-  const message = `Olá ${client.name} 👋
+  let message = "";
+
+  switch (phase) {
+    case "7days":
+      message = `Olá ${client.name} 👋
+
+Passando só pra avisar que seu acesso (${client.painel}) vence em ${vencimento}.
+
+Pode renovar quando for melhor pra você pelo link abaixo:
+
+${paymentLink}
+
+Qualquer dúvida só me chamar 🙂`;
+      break;
+
+    case "3days":
+      message = `Olá ${client.name} 👋
+
+Seu acesso (${client.painel}) vence em ${vencimento}.
+
+Para evitar interrupções, já pode renovar pelo link:
+
+${paymentLink}
+
+Após o pagamento, me envia o comprovante ✅`;
+      break;
+
+    case "today":
+      message = `Olá ${client.name} ⚠️
+
+Seu acesso (${client.painel}) vence HOJE.
+
+Para não perder o acesso, faça a renovação agora:
+
+${paymentLink}
+
+Assim que pagar, me envia o comprovante para liberar imediatamente ✅`;
+      break;
+
+    default:
+      message = `Olá ${client.name} 👋
 
 Seu acesso IPTV (${client.painel}) vence em ${vencimento}.
 
@@ -97,6 +157,8 @@ Para continuar sem interrupções, faça a renovação pelo link abaixo:
 ${paymentLink}
 
 Assim que pagar, me envia o comprovante ✅`;
+      break;
+  }
 
   return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 }

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import { Client, ClientPlan, ClientPainel, ClientDuracaoPlano, calcularVencimento } from "@/types/client";
-import { X, Save, User, Phone, Mail, Tv, Key, Lock, Calendar, FileText, Monitor, LayoutGrid, MessageCircle, Clock, Link } from "lucide-react";
+import { Client, ClientPlan, ClientPainel, ClientDuracaoPlano, calcularVencimento, PLANS_BY_PAINEL, DEFAULT_PLAN_VALUES } from "@/types/client";
+import { X, Save, User, Phone, Tv, Key, Lock, Calendar, FileText, Monitor, LayoutGrid, Clock, Link, DollarSign } from "lucide-react";
 
 interface ClientFormProps {
   client?: Client | null;
@@ -8,15 +8,13 @@ interface ClientFormProps {
   onClose: () => void;
 }
 
-const plans: ClientPlan[] = ["Basic", "Standard", "Premium", "Ultra"];
 const paineis: ClientPainel[] = ["UNITV", "LIVE"];
-const duracoes: ClientDuracaoPlano[] = ["30 dias", "90 dias"];
 
 const defaultForm = {
   name: "",
   phone: "",
   email: "",
-  plan: "Standard" as ClientPlan,
+  plan: "Básico" as ClientPlan,
   devices: 1,
   username: "",
   password: "",
@@ -28,6 +26,7 @@ const defaultForm = {
   whatsapp: "",
   duracaoPlano: "30 dias" as ClientDuracaoPlano,
   linkPagamento: "",
+  valorPlano: 35,
 };
 
 export function ClientForm({ client, onSave, onClose }: ClientFormProps) {
@@ -52,6 +51,7 @@ export function ClientForm({ client, onSave, onClose }: ClientFormProps) {
         whatsapp: client.whatsapp,
         duracaoPlano: client.duracaoPlano,
         linkPagamento: client.linkPagamento,
+        valorPlano: client.valorPlano,
       });
     } else {
       const today = new Date().toISOString().split("T")[0];
@@ -68,11 +68,21 @@ export function ClientForm({ client, onSave, onClose }: ClientFormProps) {
     }
   }, [form.painel, form.dataRenovacao]);
 
+  // Update plan and default value when painel changes (only for new clients)
+  useEffect(() => {
+    if (!client) {
+      const plans = PLANS_BY_PAINEL[form.painel];
+      const firstPlan = plans[0] as ClientPlan;
+      const defaultVal = DEFAULT_PLAN_VALUES[form.painel]?.[firstPlan] ?? 0;
+      const duracao = form.painel === "UNITV" ? "30 dias" : form.duracaoPlano;
+      setForm((f) => ({ ...f, plan: firstPlan, valorPlano: defaultVal, duracaoPlano: duracao as ClientDuracaoPlano }));
+    }
+  }, [form.painel, client]);
+
   const validate = () => {
     const errs: typeof errors = {};
     if (!form.name.trim()) errs.name = "Nome obrigatório";
     if (!form.phone.trim()) errs.phone = "Telefone obrigatório";
-    if (!form.whatsapp.trim()) errs.whatsapp = "WhatsApp obrigatório";
     if (!form.username.trim()) errs.username = "Usuário obrigatório";
     if (!form.password.trim()) errs.password = "Senha obrigatória";
     if (!form.dataRenovacao) errs.dataRenovacao = "Data de renovação obrigatória";
@@ -95,6 +105,8 @@ export function ClientForm({ client, onSave, onClose }: ClientFormProps) {
     const [y, m, d] = dateStr.split("-");
     return `${d}/${m}/${y}`;
   };
+
+  const currentPlans = PLANS_BY_PAINEL[form.painel];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -126,12 +138,6 @@ export function ClientForm({ client, onSave, onClose }: ClientFormProps) {
               <Field label="Telefone (WhatsApp)" icon={<Phone className="w-4 h-4" />} error={errors.phone}>
                 <input type="text" value={form.phone} onChange={(e) => set("phone", e.target.value.replace(/\D/g, ""))} placeholder="5588999999999" className="form-input font-mono" maxLength={13} />
               </Field>
-              <Field label="WhatsApp" icon={<MessageCircle className="w-4 h-4" />} error={errors.whatsapp}>
-                <input type="text" value={form.whatsapp} onChange={(e) => set("whatsapp", e.target.value)} placeholder="(11) 99999-0000" className="form-input" />
-              </Field>
-              <Field label="E-mail" icon={<Mail className="w-4 h-4" />}>
-                <input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="cliente@email.com" className="form-input" />
-              </Field>
             </div>
           </div>
 
@@ -146,13 +152,16 @@ export function ClientForm({ client, onSave, onClose }: ClientFormProps) {
               </Field>
               <Field label="Plano" icon={<Tv className="w-4 h-4" />}>
                 <select value={form.plan} onChange={(e) => set("plan", e.target.value as ClientPlan)} className="form-input">
-                  {plans.map((p) => <option key={p} value={p}>{p}</option>)}
+                  {currentPlans.map((p) => <option key={p} value={p}>{p}</option>)}
                 </select>
               </Field>
               <Field label="Duração do Plano" icon={<Clock className="w-4 h-4" />}>
-                <select value={form.duracaoPlano} onChange={(e) => set("duracaoPlano", e.target.value as ClientDuracaoPlano)} className="form-input">
-                  {duracoes.map((d) => <option key={d} value={d}>{d}</option>)}
-                </select>
+                <div className="form-input bg-muted/30 text-muted-foreground cursor-not-allowed">
+                  {form.painel === "UNITV" ? "31 dias" : "30 dias"}
+                </div>
+              </Field>
+              <Field label="Valor do Plano (R$)" icon={<DollarSign className="w-4 h-4" />}>
+                <input type="number" min={0} step={0.01} value={form.valorPlano} onChange={(e) => set("valorPlano", parseFloat(e.target.value) || 0)} className="form-input" />
               </Field>
               <Field label="Dispositivos" icon={<Monitor className="w-4 h-4" />}>
                 <input type="number" min={1} max={10} value={form.devices} onChange={(e) => set("devices", parseInt(e.target.value) || 1)} className="form-input" />
@@ -187,8 +196,8 @@ export function ClientForm({ client, onSave, onClose }: ClientFormProps) {
           {/* Payment */}
           <div className="space-y-3">
             <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Pagamento</h3>
-            <Field label="Link de Pagamento" icon={<Link className="w-4 h-4" />}>
-              <input type="text" value={form.linkPagamento} onChange={(e) => set("linkPagamento", e.target.value)} placeholder="https://pag.ae/..." className="form-input" />
+            <Field label="Link de Pagamento (opcional)" icon={<Link className="w-4 h-4" />}>
+              <input type="text" value={form.linkPagamento} onChange={(e) => set("linkPagamento", e.target.value)} placeholder="Deixe vazio para usar o link padrão do painel" className="form-input" />
             </Field>
           </div>
 
