@@ -63,7 +63,7 @@ export default function Auth() {
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-primary glow-primary mb-4">
             <Tv2 className="w-8 h-8 text-primary-foreground" />
           </div>
-          <h1 className="text-2xl font-bold text-foreground">IPTV Manager</h1>
+          <h1 className="text-2xl font-bold text-foreground">APLAY Central</h1>
           <p className="text-muted-foreground text-sm mt-1">
             {mode === "login" ? "Entre na sua conta" : "Crie sua conta"}
           </p>

@@ -123,8 +123,8 @@ export function ClientForm({ client, onSave, onClose }: ClientFormProps) {
               <Field label="Nome completo" icon={<User className="w-4 h-4" />} error={errors.name}>
                 <input type="text" value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="João da Silva" className="form-input" />
               </Field>
-              <Field label="Telefone" icon={<Phone className="w-4 h-4" />} error={errors.phone}>
-                <input type="text" value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="(11) 99999-0000" className="form-input" />
+              <Field label="Telefone (WhatsApp)" icon={<Phone className="w-4 h-4" />} error={errors.phone}>
+                <input type="text" value={form.phone} onChange={(e) => set("phone", e.target.value.replace(/\D/g, ""))} placeholder="5588999999999" className="form-input font-mono" maxLength={13} />
               </Field>
               <Field label="WhatsApp" icon={<MessageCircle className="w-4 h-4" />} error={errors.whatsapp}>
                 <input type="text" value={form.whatsapp} onChange={(e) => set("whatsapp", e.target.value)} placeholder="(11) 99999-0000" className="form-input" />
