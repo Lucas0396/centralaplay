@@ -27,6 +27,7 @@ const defaultForm = {
   duracaoPlano: "30 dias" as ClientDuracaoPlano,
   linkPagamento: "",
   valorPlano: 35,
+  dataPagamento: null as string | null,
 };
 
 export function ClientForm({ client, onSave, onClose }: ClientFormProps) {
@@ -52,6 +53,7 @@ export function ClientForm({ client, onSave, onClose }: ClientFormProps) {
         duracaoPlano: client.duracaoPlano,
         linkPagamento: client.linkPagamento,
         valorPlano: client.valorPlano,
+        dataPagamento: client.dataPagamento,
       });
     } else {
       const today = new Date().toISOString().split("T")[0];

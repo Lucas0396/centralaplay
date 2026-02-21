@@ -5,6 +5,7 @@ import { ClientForm } from "@/components/ClientForm";
 import { StatsCard } from "@/components/StatsCard";
 import { ExpirationDashboard } from "@/components/ExpirationSection";
 import { RevenueCards } from "@/components/RevenueCards";
+import { ReceivedRevenueCards } from "@/components/ReceivedRevenueCards";
 import { Client, getClientStatus, getRenewalPriority } from "@/types/client";
 import { Plus, Search, Tv2, Filter, LogOut, Loader2, BarChart3 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -14,7 +15,7 @@ type FilterStatus = "all" | "active" | "expiring" | "expired";
 
 const Index = () => {
   const navigate = useNavigate();
-  const { clients, loading, addClient, updateClient, deleteClient } = useClients();
+  const { clients, loading, addClient, updateClient, deleteClient, renewClient } = useClients();
   const { user, signOut } = useAuth();
   const [showForm, setShowForm] = useState(false);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
@@ -55,6 +56,12 @@ const Index = () => {
   const handleDelete = (id: string) => {
     if (confirm("Tem certeza que deseja excluir este cliente?")) {
       deleteClient(id);
+    }
+  };
+
+  const handleRenew = (id: string) => {
+    if (confirm("Marcar este cliente como renovado? Isso atualiza a data de pagamento e renovação para hoje.")) {
+      renewClient(id);
     }
   };
 
@@ -128,7 +135,15 @@ const Index = () => {
         </div>
 
         {/* Revenue Cards */}
-        {!loading && <RevenueCards clients={clients} />}
+        {!loading && (
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">📊 Receita Prevista</h3>
+              <RevenueCards clients={clients} />
+            </div>
+            <ReceivedRevenueCards clients={clients} />
+          </div>
+        )}
 
         {/* Expiration Dashboard */}
         {!loading && <ExpirationDashboard clients={clients} />}
@@ -200,6 +215,7 @@ const Index = () => {
                         client={client}
                         onEdit={handleEdit}
                         onDelete={handleDelete}
+                        onRenew={handleRenew}
                       />
                     ))
                   )}
