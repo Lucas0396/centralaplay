@@ -98,8 +98,8 @@ export function useClients() {
         .select()
         .single();
       if (error) {
-        console.error("[APLAY] Erro ao salvar cliente:", error);
-        toast.error("Erro ao salvar cliente — verifique os campos.");
+        console.error("[APLAY] SUPABASE INSERT ERROR:", JSON.stringify(error, null, 2));
+        toast.error(`Erro do banco: ${error.message}${error.details ? ' | ' + error.details : ''}${error.hint ? ' | Dica: ' + error.hint : ''}`);
       } else if (data) {
         setClients((prev) => [rowToClient(data as Record<string, unknown>), ...prev]);
         toast.success("Cliente salvo com sucesso ✅");
