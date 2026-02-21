@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Client, ClientPlan, ClientPainel, ClientDuracaoPlano } from "@/types/client";
+import { Client, ClientPlan, ClientPainel, ClientDuracaoPlano, calcularVencimento } from "@/types/client";
 import { X, Save, User, Phone, Mail, Tv, Key, Lock, Calendar, FileText, Monitor, LayoutGrid, MessageCircle, Clock, Link } from "lucide-react";
 
 interface ClientFormProps {
@@ -9,7 +9,7 @@ interface ClientFormProps {
 }
 
 const plans: ClientPlan[] = ["Basic", "Standard", "Premium", "Ultra"];
-const paineis: ClientPainel[] = ["UniTV", "Live"];
+const paineis: ClientPainel[] = ["UNITV", "LIVE"];
 const duracoes: ClientDuracaoPlano[] = ["30 dias", "90 dias"];
 
 const defaultForm = {
@@ -21,9 +21,10 @@ const defaultForm = {
   username: "",
   password: "",
   startDate: new Date().toISOString().split("T")[0],
+  dataRenovacao: new Date().toISOString().split("T")[0],
   expirationDate: "",
   notes: "",
-  painel: "UniTV" as ClientPainel,
+  painel: "UNITV" as ClientPainel,
   whatsapp: "",
   duracaoPlano: "30 dias" as ClientDuracaoPlano,
   linkPagamento: "",
@@ -44,6 +45,7 @@ export function ClientForm({ client, onSave, onClose }: ClientFormProps) {
         username: client.username,
         password: client.password,
         startDate: client.startDate,
+        dataRenovacao: client.dataRenovacao,
         expirationDate: client.expirationDate,
         notes: client.notes,
         painel: client.painel,
@@ -52,11 +54,19 @@ export function ClientForm({ client, onSave, onClose }: ClientFormProps) {
         linkPagamento: client.linkPagamento,
       });
     } else {
-      const next30 = new Date();
-      next30.setDate(next30.getDate() + 30);
-      setForm({ ...defaultForm, expirationDate: next30.toISOString().split("T")[0] });
+      const today = new Date().toISOString().split("T")[0];
+      const vencimento = calcularVencimento("UNITV", today);
+      setForm({ ...defaultForm, dataRenovacao: today, expirationDate: vencimento });
     }
   }, [client]);
+
+  // Recalculate expiration when painel or dataRenovacao changes
+  useEffect(() => {
+    if (form.dataRenovacao) {
+      const vencimento = calcularVencimento(form.painel, form.dataRenovacao);
+      setForm((f) => ({ ...f, expirationDate: vencimento }));
+    }
+  }, [form.painel, form.dataRenovacao]);
 
   const validate = () => {
     const errs: typeof errors = {};
@@ -65,7 +75,7 @@ export function ClientForm({ client, onSave, onClose }: ClientFormProps) {
     if (!form.whatsapp.trim()) errs.whatsapp = "WhatsApp obrigatório";
     if (!form.username.trim()) errs.username = "Usuário obrigatório";
     if (!form.password.trim()) errs.password = "Senha obrigatória";
-    if (!form.expirationDate) errs.expirationDate = "Data de vencimento obrigatória";
+    if (!form.dataRenovacao) errs.dataRenovacao = "Data de renovação obrigatória";
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -79,6 +89,12 @@ export function ClientForm({ client, onSave, onClose }: ClientFormProps) {
 
   const set = (key: keyof typeof form, value: string | number) =>
     setForm((f) => ({ ...f, [key]: value }));
+
+  const formatDateBR = (dateStr: string) => {
+    if (!dateStr) return "";
+    const [y, m, d] = dateStr.split("-");
+    return `${d}/${m}/${y}`;
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -105,40 +121,16 @@ export function ClientForm({ client, onSave, onClose }: ClientFormProps) {
             <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Dados Pessoais</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label="Nome completo" icon={<User className="w-4 h-4" />} error={errors.name}>
-                <input
-                  type="text"
-                  value={form.name}
-                  onChange={(e) => set("name", e.target.value)}
-                  placeholder="João da Silva"
-                  className="form-input"
-                />
+                <input type="text" value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="João da Silva" className="form-input" />
               </Field>
               <Field label="Telefone" icon={<Phone className="w-4 h-4" />} error={errors.phone}>
-                <input
-                  type="text"
-                  value={form.phone}
-                  onChange={(e) => set("phone", e.target.value)}
-                  placeholder="(11) 99999-0000"
-                  className="form-input"
-                />
+                <input type="text" value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="(11) 99999-0000" className="form-input" />
               </Field>
               <Field label="WhatsApp" icon={<MessageCircle className="w-4 h-4" />} error={errors.whatsapp}>
-                <input
-                  type="text"
-                  value={form.whatsapp}
-                  onChange={(e) => set("whatsapp", e.target.value)}
-                  placeholder="(11) 99999-0000"
-                  className="form-input"
-                />
+                <input type="text" value={form.whatsapp} onChange={(e) => set("whatsapp", e.target.value)} placeholder="(11) 99999-0000" className="form-input" />
               </Field>
               <Field label="E-mail" icon={<Mail className="w-4 h-4" />}>
-                <input
-                  type="email"
-                  value={form.email}
-                  onChange={(e) => set("email", e.target.value)}
-                  placeholder="cliente@email.com"
-                  className="form-input"
-                />
+                <input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="cliente@email.com" className="form-input" />
               </Field>
             </div>
           </div>
@@ -148,59 +140,28 @@ export function ClientForm({ client, onSave, onClose }: ClientFormProps) {
             <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Plano e Acesso</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label="Painel" icon={<LayoutGrid className="w-4 h-4" />}>
-                <select
-                  value={form.painel}
-                  onChange={(e) => set("painel", e.target.value as ClientPainel)}
-                  className="form-input"
-                >
+                <select value={form.painel} onChange={(e) => set("painel", e.target.value as ClientPainel)} className="form-input">
                   {paineis.map((p) => <option key={p} value={p}>{p}</option>)}
                 </select>
               </Field>
               <Field label="Plano" icon={<Tv className="w-4 h-4" />}>
-                <select
-                  value={form.plan}
-                  onChange={(e) => set("plan", e.target.value as ClientPlan)}
-                  className="form-input"
-                >
+                <select value={form.plan} onChange={(e) => set("plan", e.target.value as ClientPlan)} className="form-input">
                   {plans.map((p) => <option key={p} value={p}>{p}</option>)}
                 </select>
               </Field>
               <Field label="Duração do Plano" icon={<Clock className="w-4 h-4" />}>
-                <select
-                  value={form.duracaoPlano}
-                  onChange={(e) => set("duracaoPlano", e.target.value as ClientDuracaoPlano)}
-                  className="form-input"
-                >
+                <select value={form.duracaoPlano} onChange={(e) => set("duracaoPlano", e.target.value as ClientDuracaoPlano)} className="form-input">
                   {duracoes.map((d) => <option key={d} value={d}>{d}</option>)}
                 </select>
               </Field>
               <Field label="Dispositivos" icon={<Monitor className="w-4 h-4" />}>
-                <input
-                  type="number"
-                  min={1}
-                  max={10}
-                  value={form.devices}
-                  onChange={(e) => set("devices", parseInt(e.target.value) || 1)}
-                  className="form-input"
-                />
+                <input type="number" min={1} max={10} value={form.devices} onChange={(e) => set("devices", parseInt(e.target.value) || 1)} className="form-input" />
               </Field>
               <Field label="Usuário IPTV" icon={<Key className="w-4 h-4" />} error={errors.username}>
-                <input
-                  type="text"
-                  value={form.username}
-                  onChange={(e) => set("username", e.target.value)}
-                  placeholder="usuario_iptv"
-                  className="form-input"
-                />
+                <input type="text" value={form.username} onChange={(e) => set("username", e.target.value)} placeholder="usuario_iptv" className="form-input" />
               </Field>
               <Field label="Senha IPTV" icon={<Lock className="w-4 h-4" />} error={errors.password}>
-                <input
-                  type="text"
-                  value={form.password}
-                  onChange={(e) => set("password", e.target.value)}
-                  placeholder="senha123"
-                  className="form-input"
-                />
+                <input type="text" value={form.password} onChange={(e) => set("password", e.target.value)} placeholder="senha123" className="form-input" />
               </Field>
             </div>
           </div>
@@ -209,21 +170,16 @@ export function ClientForm({ client, onSave, onClose }: ClientFormProps) {
           <div className="space-y-3">
             <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Período</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field label="Data de início" icon={<Calendar className="w-4 h-4" />}>
-                <input
-                  type="date"
-                  value={form.startDate}
-                  onChange={(e) => set("startDate", e.target.value)}
-                  className="form-input"
-                />
+              <Field label="Data de Renovação" icon={<Calendar className="w-4 h-4" />} error={errors.dataRenovacao}>
+                <input type="date" value={form.dataRenovacao} onChange={(e) => set("dataRenovacao", e.target.value)} className="form-input" />
               </Field>
-              <Field label="Vencimento" icon={<Calendar className="w-4 h-4" />} error={errors.expirationDate}>
-                <input
-                  type="date"
-                  value={form.expirationDate}
-                  onChange={(e) => set("expirationDate", e.target.value)}
-                  className="form-input"
-                />
+              <Field label="Vencimento (calculado)" icon={<Calendar className="w-4 h-4" />}>
+                <div className="form-input bg-muted/30 text-muted-foreground cursor-not-allowed">
+                  {form.expirationDate ? formatDateBR(form.expirationDate) : "—"}
+                  <span className="text-xs ml-2 opacity-60">
+                    ({form.painel === "LIVE" ? "+1 mês" : "+31 dias"})
+                  </span>
+                </div>
               </Field>
             </div>
           </div>
@@ -232,39 +188,20 @@ export function ClientForm({ client, onSave, onClose }: ClientFormProps) {
           <div className="space-y-3">
             <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Pagamento</h3>
             <Field label="Link de Pagamento" icon={<Link className="w-4 h-4" />}>
-              <input
-                type="text"
-                value={form.linkPagamento}
-                onChange={(e) => set("linkPagamento", e.target.value)}
-                placeholder="https://pag.ae/..."
-                className="form-input"
-              />
+              <input type="text" value={form.linkPagamento} onChange={(e) => set("linkPagamento", e.target.value)} placeholder="https://pag.ae/..." className="form-input" />
             </Field>
           </div>
 
           {/* Notes */}
           <Field label="Observações" icon={<FileText className="w-4 h-4" />}>
-            <textarea
-              value={form.notes}
-              onChange={(e) => set("notes", e.target.value)}
-              placeholder="Anotações sobre o cliente..."
-              rows={2}
-              className="form-input resize-none"
-            />
+            <textarea value={form.notes} onChange={(e) => set("notes", e.target.value)} placeholder="Anotações sobre o cliente..." rows={2} className="form-input resize-none" />
           </Field>
 
           <div className="flex gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 py-2.5 px-4 rounded-lg border border-border text-muted-foreground hover:text-foreground hover:bg-muted/30 transition-colors text-sm font-medium"
-            >
+            <button type="button" onClick={onClose} className="flex-1 py-2.5 px-4 rounded-lg border border-border text-muted-foreground hover:text-foreground hover:bg-muted/30 transition-colors text-sm font-medium">
               Cancelar
             </button>
-            <button
-              type="submit"
-              className="flex-1 py-2.5 px-4 rounded-lg bg-gradient-primary text-primary-foreground font-semibold text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-2 glow-primary"
-            >
+            <button type="submit" className="flex-1 py-2.5 px-4 rounded-lg bg-gradient-primary text-primary-foreground font-semibold text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-2 glow-primary">
               <Save className="w-4 h-4" />
               {client ? "Salvar alterações" : "Cadastrar cliente"}
             </button>
