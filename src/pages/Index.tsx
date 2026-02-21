@@ -8,6 +8,7 @@ import { ExpirationDashboard } from "@/components/ExpirationSection";
 import { RevenueCards } from "@/components/RevenueCards";
 import { ReceivedRevenueCards } from "@/components/ReceivedRevenueCards";
 import { Client, getClientStatus, getRenewalPriority } from "@/types/client";
+import { RevenueTrend } from "@/components/RevenueTrend";
 import { Plus, Search, Tv2, Filter, LogOut, Loader2, BarChart3 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -140,13 +141,22 @@ const Index = () => {
 
         {/* Revenue Cards */}
         {!loading && (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">📊 Receita Prevista</h3>
+          <div className="space-y-8">
+            <div className="space-y-3">
+              <div>
+                <h3 className="text-sm font-bold text-foreground uppercase tracking-widest">📊 RECEITA PREVISTA</h3>
+                <div className="h-px bg-border mt-2" />
+              </div>
               <RevenueCards clients={clients} />
             </div>
-            <div className="space-y-2">
-              <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">💰 Receita Recebida</h3>
+            <div className="space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                <div className="flex-1">
+                  <h3 className="text-sm font-bold text-foreground uppercase tracking-widest">💰 RECEITA RECEBIDA</h3>
+                  <div className="h-px bg-border mt-2" />
+                </div>
+                <RevenueTrend payments={payments} />
+              </div>
               <ReceivedRevenueCards payments={payments} />
             </div>
           </div>
