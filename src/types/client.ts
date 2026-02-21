@@ -80,10 +80,9 @@ export function getClientStatus(expirationDate: string): ClientStatus {
 
 export function getRenewalPriority(client: Client): RenewalPriority {
   const days = getDaysUntilExpiration(client.expirationDate);
-  const status = getClientStatus(client.expirationDate);
 
-  if (status === "active" && days > 3) return "high";
-  if (days >= -3 && days <= 3) return "medium";
+  if (days <= 0) return "high";
+  if (days <= 3) return "medium";
   return "low";
 }
 
@@ -115,49 +114,49 @@ export function buildWhatsAppUrl(client: Client): string {
     case "7days":
       message = `Olá ${client.name} 👋
 
-Passando só pra avisar que seu acesso (${client.painel}) vence em ${vencimento}.
+Passando para avisar que seu acesso vence em ${vencimento}.
 
-Pode renovar quando for melhor pra você pelo link abaixo:
+Para evitar qualquer interrupção, você já pode realizar a renovação pelo link abaixo:
 
 ${paymentLink}
 
-Qualquer dúvida só me chamar 🙂`;
+Qualquer dúvida estou por aqui 🙂`;
       break;
 
     case "3days":
       message = `Olá ${client.name} 👋
 
-Seu acesso (${client.painel}) vence em ${vencimento}.
+Seu acesso está próximo do vencimento (${vencimento}).
 
-Para evitar interrupções, já pode renovar pelo link:
+Para continuar utilizando normalmente, realize a renovação pelo link abaixo:
 
 ${paymentLink}
 
-Após o pagamento, me envia o comprovante ✅`;
+Assim que pagar, me envie o comprovante para confirmar ✅`;
       break;
 
     case "today":
-      message = `Olá ${client.name} ⚠️
+      message = `Olá ${client.name} 👋
 
-Seu acesso (${client.painel}) vence HOJE.
+Seu acesso vence hoje (${vencimento}).
 
-Para não perder o acesso, faça a renovação agora:
+Para evitar a suspensão, faça a renovação pelo link abaixo:
 
 ${paymentLink}
 
-Assim que pagar, me envia o comprovante para liberar imediatamente ✅`;
+Após o pagamento, me envie o comprovante para ativação imediata ✅`;
       break;
 
     default:
       message = `Olá ${client.name} 👋
 
-Seu acesso IPTV (${client.painel}) vence em ${vencimento}.
+Seu acesso vence em ${vencimento}.
 
 Para continuar sem interrupções, faça a renovação pelo link abaixo:
 
 ${paymentLink}
 
-Assim que pagar, me envia o comprovante ✅`;
+Assim que pagar, me envie o comprovante ✅`;
       break;
   }
 
