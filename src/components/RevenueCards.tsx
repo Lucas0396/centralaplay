@@ -1,5 +1,6 @@
 import { Client, getDaysUntilExpiration } from "@/types/client";
 import { DollarSign, TrendingUp, Calendar, CalendarDays } from "lucide-react";
+import { AnimatedValue } from "@/components/AnimatedValue";
 
 interface RevenueCardsProps {
   clients: Client[];
@@ -52,7 +53,7 @@ export function RevenueCards({ clients }: RevenueCardsProps) {
           <div>
             <p className="text-muted-foreground text-xs">{label}</p>
             <p className="text-xl font-bold text-foreground">
-              R$ {value.toFixed(2)}
+              <AnimatedValue value={value} />
             </p>
           </div>
         </div>
