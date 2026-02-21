@@ -3,7 +3,8 @@ import { useClients } from "@/hooks/useClients";
 import { ClientRow } from "@/components/ClientRow";
 import { ClientForm } from "@/components/ClientForm";
 import { StatsCard } from "@/components/StatsCard";
-import { Client, getClientStatus } from "@/types/client";
+import { ExpirationDashboard } from "@/components/ExpirationSection";
+import { Client, getClientStatus, getRenewalPriority } from "@/types/client";
 import { Plus, Search, Tv2, Filter, LogOut, Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -25,7 +26,7 @@ const Index = () => {
   }), [clients]);
 
   const filtered = useMemo(() => {
-    return clients.filter((c) => {
+    const result = clients.filter((c) => {
       const matchesSearch =
         !search ||
         c.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -34,6 +35,14 @@ const Index = () => {
         c.email.toLowerCase().includes(search.toLowerCase());
       const matchesStatus = filterStatus === "all" || getClientStatus(c.expirationDate) === filterStatus;
       return matchesSearch && matchesStatus;
+    });
+
+    // Sort by priority (high first), then nearest expiration
+    const priorityOrder = { high: 0, medium: 1, low: 2 };
+    return result.sort((a, b) => {
+      const pDiff = priorityOrder[getRenewalPriority(a)] - priorityOrder[getRenewalPriority(b)];
+      if (pDiff !== 0) return pDiff;
+      return new Date(a.expirationDate).getTime() - new Date(b.expirationDate).getTime();
     });
   }, [clients, search, filterStatus]);
 
@@ -71,7 +80,6 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
       <header className="border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -79,7 +87,7 @@ const Index = () => {
               <Tv2 className="w-5 h-5 text-primary-foreground" />
             </div>
             <div>
-              <h1 className="font-bold text-foreground text-lg leading-none">IPTV Manager</h1>
+              <h1 className="font-bold text-foreground text-lg leading-none">APLAY Central</h1>
               <p className="text-muted-foreground text-xs">{user?.email}</p>
             </div>
           </div>
@@ -111,9 +119,11 @@ const Index = () => {
           <StatsCard label="Vencidos" value={stats.expired} icon="expired" />
         </div>
 
+        {/* Expiration Dashboard */}
+        {!loading && <ExpirationDashboard clients={clients} />}
+
         {/* Table section */}
         <div className="card-gradient border border-border rounded-xl overflow-hidden">
-          {/* Toolbar */}
           <div className="p-4 border-b border-border flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -143,7 +153,6 @@ const Index = () => {
             </div>
           </div>
 
-          {/* Table */}
           <div className="overflow-x-auto">
             {loading ? (
               <div className="py-16 flex items-center justify-center">
@@ -159,13 +168,14 @@ const Index = () => {
                     <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Disp.</th>
                     <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Vencimento</th>
                     <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Status</th>
+                    <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Prioridade</th>
                     <th className="py-3 px-4"></th>
                   </tr>
                 </thead>
                 <tbody>
                   {filtered.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-12 text-center text-muted-foreground text-sm">
+                      <td colSpan={8} className="py-12 text-center text-muted-foreground text-sm">
                         {search || filterStatus !== "all"
                           ? "Nenhum cliente encontrado com esse filtro."
                           : "Nenhum cliente cadastrado ainda."}
@@ -196,7 +206,6 @@ const Index = () => {
         </div>
       </main>
 
-      {/* Modal */}
       {showForm && (
         <ClientForm
           client={editingClient}

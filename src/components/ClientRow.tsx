@@ -1,5 +1,5 @@
-import { Client, ClientStatus, getClientStatus, getDaysUntilExpiration, ClientPlan } from "@/types/client";
-import { Edit2, Trash2, Eye, EyeOff, Copy, Check } from "lucide-react";
+import { Client, ClientStatus, getClientStatus, getDaysUntilExpiration, ClientPlan, getRenewalPriority, RenewalPriority, formatDateBR, buildWhatsAppUrl } from "@/types/client";
+import { Edit2, Trash2, Eye, EyeOff, Copy, Check, MessageCircle } from "lucide-react";
 import { useState } from "react";
 
 interface ClientRowProps {
@@ -21,9 +21,16 @@ const planColors: Record<ClientPlan, string> = {
   Ultra: "text-yellow-400 border-yellow-400/30 bg-yellow-400/10",
 };
 
+const priorityConfig: Record<RenewalPriority, { emoji: string; label: string; className: string }> = {
+  high: { emoji: "🔴", label: "Alta", className: "text-destructive bg-destructive/10 border-destructive/20" },
+  medium: { emoji: "🟠", label: "Média", className: "text-orange-400 bg-orange-400/10 border-orange-400/20" },
+  low: { emoji: "🟡", label: "Baixa", className: "text-yellow-400 bg-yellow-400/10 border-yellow-400/20" },
+};
+
 export function ClientRow({ client, onEdit, onDelete }: ClientRowProps) {
   const status = getClientStatus(client.expirationDate);
   const days = getDaysUntilExpiration(client.expirationDate);
+  const priority = getRenewalPriority(client);
   const [showPass, setShowPass] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -33,17 +40,14 @@ export function ClientRow({ client, onEdit, onDelete }: ClientRowProps) {
     setTimeout(() => setCopied(false), 1500);
   };
 
-  const formatDate = (dateStr: string) => {
-    const [y, m, d] = dateStr.split("-");
-    return `${d}/${m}/${y}`;
-  };
+  const pCfg = priorityConfig[priority];
 
   return (
     <tr className="border-b border-border hover:bg-muted/20 transition-colors group animate-fade-in">
       <td className="py-3 px-4">
         <div>
           <p className="font-medium text-foreground text-sm">{client.name}</p>
-          <p className="text-muted-foreground text-xs">{client.phone}</p>
+          <p className="text-muted-foreground text-xs font-mono">{client.phone}</p>
         </div>
       </td>
       <td className="py-3 px-4">
@@ -83,7 +87,7 @@ export function ClientRow({ client, onEdit, onDelete }: ClientRowProps) {
       </td>
       <td className="py-3 px-4">
         <div>
-          <p className="text-sm text-foreground">{formatDate(client.expirationDate)}</p>
+          <p className="text-sm text-foreground">{formatDateBR(client.expirationDate)}</p>
           <p className="text-xs text-muted-foreground">
             {days < 0 ? `Venceu há ${Math.abs(days)}d` : `${days}d restantes`}
           </p>
@@ -95,16 +99,30 @@ export function ClientRow({ client, onEdit, onDelete }: ClientRowProps) {
         </span>
       </td>
       <td className="py-3 px-4">
-        <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+        <span className={`text-xs font-medium px-2 py-0.5 rounded border ${pCfg.className}`}>
+          {pCfg.emoji} {pCfg.label}
+        </span>
+      </td>
+      <td className="py-3 px-4">
+        <div className="flex items-center gap-1.5">
+          <a
+            href={buildWhatsAppUrl(client)}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Avisar Cliente"
+            className="p-1.5 rounded-md text-green-400 hover:text-green-300 hover:bg-green-400/10 transition-colors"
+          >
+            <MessageCircle className="w-3.5 h-3.5" />
+          </a>
           <button
             onClick={() => onEdit(client)}
-            className="p-1.5 rounded-md text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
+            className="p-1.5 rounded-md text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors opacity-0 group-hover:opacity-100"
           >
             <Edit2 className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={() => onDelete(client.id)}
-            className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+            className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors opacity-0 group-hover:opacity-100"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
