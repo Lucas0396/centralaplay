@@ -26,6 +26,7 @@ function rowToClient(row: Record<string, unknown>): Client {
     whatsapp: (row.whatsapp as string) ?? "",
     duracaoPlano: ((row.duracao_plano as string) ?? "30 dias") as ClientDuracaoPlano,
     linkPagamento: (row.link_pagamento as string) ?? "",
+    valorPlano: (row.valor_plano as number) ?? 0,
   };
 }
 
@@ -51,30 +52,48 @@ export function useClients() {
     fetchClients();
   }, [fetchClients]);
 
+  // Auto-refresh at midnight
+  useEffect(() => {
+    const now = new Date();
+    const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const msUntilMidnight = tomorrow.getTime() - now.getTime();
+
+    const timeout = setTimeout(() => {
+      fetchClients();
+      // Then refresh every 24h
+      const interval = setInterval(fetchClients, 24 * 60 * 60 * 1000);
+      return () => clearInterval(interval);
+    }, msUntilMidnight);
+
+    return () => clearTimeout(timeout);
+  }, [fetchClients]);
+
   const addClient = useCallback(
     async (client: Omit<Client, "id" | "createdAt">) => {
       if (!user) return;
       const expirationDate = calcularVencimento(client.painel, client.dataRenovacao);
-      const { data, error } = await supabase
-        .from("clients")
-        .insert({
-          user_id: user.id,
-          name: client.name,
-          phone: client.phone,
-          email: client.email || null,
-          plan: client.plan,
-          devices: client.devices,
-          username: client.username,
-          password: client.password,
-          start_date: client.startDate,
-          data_renovacao: client.dataRenovacao,
-          expiration_date: expirationDate,
-          notes: client.notes,
-          painel: client.painel,
-          whatsapp: client.whatsapp || null,
-          duracao_plano: client.duracaoPlano,
-          link_pagamento: client.linkPagamento || null,
-        })
+      const insertData = {
+        user_id: user.id,
+        name: client.name,
+        phone: client.phone,
+        email: client.email || null,
+        plan: client.plan,
+        devices: client.devices,
+        username: client.username,
+        password: client.password,
+        start_date: client.startDate,
+        data_renovacao: client.dataRenovacao,
+        expiration_date: expirationDate,
+        notes: client.notes,
+        painel: client.painel,
+        whatsapp: client.whatsapp || null,
+        duracao_plano: client.duracaoPlano,
+        link_pagamento: client.linkPagamento || null,
+        valor_plano: client.valorPlano,
+      };
+      const { data, error } = await (supabase
+        .from("clients") as any)
+        .insert(insertData)
         .select()
         .single();
       if (!error && data) {
@@ -101,8 +120,8 @@ export function useClients() {
       if (updates.whatsapp !== undefined) dbUpdates.whatsapp = updates.whatsapp;
       if (updates.duracaoPlano !== undefined) dbUpdates.duracao_plano = updates.duracaoPlano;
       if (updates.linkPagamento !== undefined) dbUpdates.link_pagamento = updates.linkPagamento;
+      if (updates.valorPlano !== undefined) dbUpdates.valor_plano = updates.valorPlano;
 
-      // Recalculate expiration if painel or dataRenovacao changed
       const painel = updates.painel;
       const dataRenovacao = updates.dataRenovacao;
       if (painel && dataRenovacao) {

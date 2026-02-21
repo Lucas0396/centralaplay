@@ -4,6 +4,7 @@ import { ClientRow } from "@/components/ClientRow";
 import { ClientForm } from "@/components/ClientForm";
 import { StatsCard } from "@/components/StatsCard";
 import { ExpirationDashboard } from "@/components/ExpirationSection";
+import { RevenueCards } from "@/components/RevenueCards";
 import { Client, getClientStatus, getRenewalPriority } from "@/types/client";
 import { Plus, Search, Tv2, Filter, LogOut, Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -31,13 +32,11 @@ const Index = () => {
         !search ||
         c.name.toLowerCase().includes(search.toLowerCase()) ||
         c.phone.includes(search) ||
-        c.username.toLowerCase().includes(search.toLowerCase()) ||
-        c.email.toLowerCase().includes(search.toLowerCase());
+        c.username.toLowerCase().includes(search.toLowerCase());
       const matchesStatus = filterStatus === "all" || getClientStatus(c.expirationDate) === filterStatus;
       return matchesSearch && matchesStatus;
     });
 
-    // Sort by priority (high first), then nearest expiration
     const priorityOrder = { high: 0, medium: 1, low: 2 };
     return result.sort((a, b) => {
       const pDiff = priorityOrder[getRenewalPriority(a)] - priorityOrder[getRenewalPriority(b)];
@@ -119,6 +118,9 @@ const Index = () => {
           <StatsCard label="Vencidos" value={stats.expired} icon="expired" />
         </div>
 
+        {/* Revenue Cards */}
+        {!loading && <RevenueCards clients={clients} />}
+
         {/* Expiration Dashboard */}
         {!loading && <ExpirationDashboard clients={clients} />}
 
@@ -166,6 +168,7 @@ const Index = () => {
                     <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Plano</th>
                     <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Acesso IPTV</th>
                     <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Disp.</th>
+                    <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Valor</th>
                     <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Vencimento</th>
                     <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Status</th>
                     <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Prioridade</th>
@@ -175,7 +178,7 @@ const Index = () => {
                 <tbody>
                   {filtered.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="py-12 text-center text-muted-foreground text-sm">
+                      <td colSpan={9} className="py-12 text-center text-muted-foreground text-sm">
                         {search || filterStatus !== "all"
                           ? "Nenhum cliente encontrado com esse filtro."
                           : "Nenhum cliente cadastrado ainda."}
