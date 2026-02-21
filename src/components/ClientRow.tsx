@@ -47,9 +47,12 @@ export function ClientRow({ client, onEdit, onDelete }: ClientRowProps) {
         </div>
       </td>
       <td className="py-3 px-4">
-        <span className={`text-xs font-medium px-2 py-0.5 rounded border ${planColors[client.plan]}`}>
-          {client.plan}
-        </span>
+        <div className="flex flex-col gap-1">
+          <span className={`text-xs font-medium px-2 py-0.5 rounded border ${planColors[client.plan]}`}>
+            {client.plan}
+          </span>
+          <span className="text-xs text-muted-foreground">{client.painel}</span>
+        </div>
       </td>
       <td className="py-3 px-4">
         <div className="flex items-center gap-1.5">

@@ -2,7 +2,7 @@ export type ClientStatus = "active" | "expiring" | "expired";
 
 export type ClientPlan = "Basic" | "Standard" | "Premium" | "Ultra";
 
-export type ClientPainel = "UniTV" | "Live";
+export type ClientPainel = "UNITV" | "LIVE";
 
 export type ClientDuracaoPlano = "30 dias" | "90 dias";
 
@@ -16,6 +16,7 @@ export interface Client {
   username: string;
   password: string;
   startDate: string;
+  dataRenovacao: string;
   expirationDate: string;
   notes: string;
   createdAt: string;
@@ -23,6 +24,23 @@ export interface Client {
   whatsapp: string;
   duracaoPlano: ClientDuracaoPlano;
   linkPagamento: string;
+}
+
+export function calcularVencimento(painel: ClientPainel, dataRenovacao: string): string {
+  const [y, m, d] = dataRenovacao.split("-").map(Number);
+  const renov = new Date(y, m - 1, d);
+
+  if (painel === "LIVE") {
+    // Same day next month (calendar based)
+    const next = new Date(renov);
+    next.setMonth(next.getMonth() + 1);
+    return next.toISOString().split("T")[0];
+  } else {
+    // UNITV: +31 days
+    const next = new Date(renov);
+    next.setDate(next.getDate() + 31);
+    return next.toISOString().split("T")[0];
+  }
 }
 
 export function getClientStatus(expirationDate: string): ClientStatus {

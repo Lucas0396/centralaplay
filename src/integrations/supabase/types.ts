@@ -17,6 +17,7 @@ export type Database = {
       clients: {
         Row: {
           created_at: string
+          data_renovacao: string
           devices: number
           duracao_plano: string | null
           email: string | null
@@ -37,6 +38,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          data_renovacao?: string
           devices?: number
           duracao_plano?: string | null
           email?: string | null
@@ -57,6 +59,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          data_renovacao?: string
           devices?: number
           duracao_plano?: string | null
           email?: string | null

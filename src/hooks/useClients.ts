@@ -1,34 +1,13 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { Client, ClientPlan, ClientPainel, ClientDuracaoPlano, calcularVencimento } from "@/types/client";
 
-export type ClientPlan = "Basic" | "Standard" | "Premium" | "Ultra";
+export type { Client, ClientPlan, ClientPainel, ClientDuracaoPlano };
 
-export type ClientPainel = "UniTV" | "Live";
-
-export type ClientDuracaoPlano = "30 dias" | "90 dias";
-
-export interface Client {
-  id: string;
-  name: string;
-  phone: string;
-  email: string;
-  plan: ClientPlan;
-  devices: number;
-  username: string;
-  password: string;
-  startDate: string;
-  expirationDate: string;
-  notes: string;
-  createdAt: string;
-  painel: ClientPainel;
-  whatsapp: string;
-  duracaoPlano: ClientDuracaoPlano;
-  linkPagamento: string;
-}
-
-// Map DB row to Client type
 function rowToClient(row: Record<string, unknown>): Client {
+  const painel = ((row.painel as string) ?? "UNITV").toUpperCase() as ClientPainel;
+  const dataRenovacao = (row.data_renovacao as string) ?? (row.start_date as string);
   return {
     id: row.id as string,
     name: row.name as string,
@@ -39,10 +18,11 @@ function rowToClient(row: Record<string, unknown>): Client {
     username: row.username as string,
     password: row.password as string,
     startDate: row.start_date as string,
+    dataRenovacao,
     expirationDate: row.expiration_date as string,
     notes: (row.notes as string) ?? "",
     createdAt: row.created_at as string,
-    painel: ((row.painel as string) ?? "UniTV") as ClientPainel,
+    painel,
     whatsapp: (row.whatsapp as string) ?? "",
     duracaoPlano: ((row.duracao_plano as string) ?? "30 dias") as ClientDuracaoPlano,
     linkPagamento: (row.link_pagamento as string) ?? "",
@@ -62,7 +42,7 @@ export function useClients() {
       .select("*")
       .order("created_at", { ascending: false });
     if (!error && data) {
-      setClients(data.map(rowToClient));
+      setClients(data.map((r) => rowToClient(r as Record<string, unknown>)));
     }
     setLoading(false);
   }, [user]);
@@ -74,6 +54,7 @@ export function useClients() {
   const addClient = useCallback(
     async (client: Omit<Client, "id" | "createdAt">) => {
       if (!user) return;
+      const expirationDate = calcularVencimento(client.painel, client.dataRenovacao);
       const { data, error } = await supabase
         .from("clients")
         .insert({
@@ -86,7 +67,8 @@ export function useClients() {
           username: client.username,
           password: client.password,
           start_date: client.startDate,
-          expiration_date: client.expirationDate,
+          data_renovacao: client.dataRenovacao,
+          expiration_date: expirationDate,
           notes: client.notes,
           painel: client.painel,
           whatsapp: client.whatsapp || null,
@@ -113,12 +95,19 @@ export function useClients() {
       if (updates.username !== undefined) dbUpdates.username = updates.username;
       if (updates.password !== undefined) dbUpdates.password = updates.password;
       if (updates.startDate !== undefined) dbUpdates.start_date = updates.startDate;
-      if (updates.expirationDate !== undefined) dbUpdates.expiration_date = updates.expirationDate;
+      if (updates.dataRenovacao !== undefined) dbUpdates.data_renovacao = updates.dataRenovacao;
       if (updates.notes !== undefined) dbUpdates.notes = updates.notes;
       if (updates.painel !== undefined) dbUpdates.painel = updates.painel;
       if (updates.whatsapp !== undefined) dbUpdates.whatsapp = updates.whatsapp;
       if (updates.duracaoPlano !== undefined) dbUpdates.duracao_plano = updates.duracaoPlano;
       if (updates.linkPagamento !== undefined) dbUpdates.link_pagamento = updates.linkPagamento;
+
+      // Recalculate expiration if painel or dataRenovacao changed
+      const painel = updates.painel;
+      const dataRenovacao = updates.dataRenovacao;
+      if (painel && dataRenovacao) {
+        dbUpdates.expiration_date = calcularVencimento(painel, dataRenovacao);
+      }
 
       const { data, error } = await supabase
         .from("clients")
