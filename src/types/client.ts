@@ -33,6 +33,7 @@ export interface Client {
   duracaoPlano: ClientDuracaoPlano;
   linkPagamento: string;
   valorPlano: number;
+  dataPagamento: string | null;
 }
 
 // System payment links based on painel

@@ -1,11 +1,12 @@
 import { Client, ClientStatus, getClientStatus, getDaysUntilExpiration, ClientPlan, getRenewalPriority, RenewalPriority, formatDateBR, buildWhatsAppUrl } from "@/types/client";
-import { Edit2, Trash2, Eye, EyeOff, Copy, Check } from "lucide-react";
+import { Edit2, Trash2, Eye, EyeOff, Copy, Check, RefreshCw } from "lucide-react";
 import { useState } from "react";
 
 interface ClientRowProps {
   client: Client;
   onEdit: (client: Client) => void;
   onDelete: (id: string) => void;
+  onRenew: (id: string) => void;
 }
 
 const statusLabel: Record<ClientStatus, string> = {
@@ -29,7 +30,7 @@ function WhatsAppIcon({ className }: { className?: string }) {
   );
 }
 
-export function ClientRow({ client, onEdit, onDelete }: ClientRowProps) {
+export function ClientRow({ client, onEdit, onDelete, onRenew }: ClientRowProps) {
   const status = getClientStatus(client.expirationDate);
   const days = getDaysUntilExpiration(client.expirationDate);
   const priority = getRenewalPriority(client);
@@ -116,6 +117,13 @@ export function ClientRow({ client, onEdit, onDelete }: ClientRowProps) {
       </td>
       <td className="py-3 px-4">
         <div className="flex items-center gap-1.5">
+          <button
+            onClick={() => onRenew(client.id)}
+            title="Marcar como Renovado"
+            className="p-1.5 rounded-md text-emerald-400 hover:text-emerald-300 hover:bg-emerald-400/10 transition-colors"
+          >
+            <RefreshCw className="w-4 h-4" />
+          </button>
           <a
             href={buildWhatsAppUrl(client)}
             target="_blank"

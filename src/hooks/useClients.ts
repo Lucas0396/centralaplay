@@ -48,6 +48,7 @@ function rowToClient(row: Record<string, unknown>): Client {
     duracaoPlano: ((row.duracao_plano as string) ?? "30 dias") as ClientDuracaoPlano,
     linkPagamento: (row.link_pagamento as string) ?? "",
     valorPlano: (row.valor_plano as number) ?? 0,
+    dataPagamento: (row.data_pagamento as string) ?? null,
   };
 }
 
@@ -184,5 +185,31 @@ export function useClients() {
     }
   }, []);
 
-  return { clients, loading, addClient, updateClient, deleteClient };
+  const renewClient = useCallback(async (id: string) => {
+    const client = clients.find((c) => c.id === id);
+    if (!client) return;
+    const today = new Date().toISOString().split("T")[0];
+    const newExpiration = calcularVencimento(client.painel, today);
+    const { data, error } = await supabase
+      .from("clients")
+      .update({
+        data_pagamento: today,
+        data_renovacao: today,
+        expiration_date: newExpiration,
+      })
+      .eq("id", id)
+      .select()
+      .single();
+    if (error) {
+      console.error("[APLAY] Erro ao renovar:", error);
+      toast.error("Erro ao renovar cliente.");
+    } else if (data) {
+      setClients((prev) =>
+        prev.map((c) => (c.id === id ? rowToClient(data as Record<string, unknown>) : c))
+      );
+      toast.success("Cliente renovado com sucesso ✅");
+    }
+  }, [clients]);
+
+  return { clients, loading, addClient, updateClient, deleteClient, renewClient };
 }
