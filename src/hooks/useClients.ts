@@ -4,6 +4,26 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Client, ClientPlan, ClientPainel, ClientDuracaoPlano, calcularVencimento } from "@/types/client";
 import { toast } from "sonner";
 
+// Map Portuguese UI labels → DB enum values
+const PLAN_TO_DB: Record<string, string> = {
+  "Básico": "Basic",
+  "Família": "Standard",
+  "Plus": "Standard",
+  "Gold": "Premium",
+  "VIP": "Ultra",
+  // Pass-through for already-mapped values
+  "Basic": "Basic",
+  "Standard": "Standard",
+  "Premium": "Premium",
+  "Ultra": "Ultra",
+};
+
+// Map DB enum values → Portuguese UI labels (per painel)
+const DB_TO_PLAN_LABEL: Record<string, Record<string, string>> = {
+  UNITV: { "Basic": "Básico", "Standard": "Família", "Premium": "Gold", "Ultra": "VIP" },
+  LIVE: { "Basic": "Básico", "Standard": "Plus", "Premium": "Gold", "Ultra": "VIP" },
+};
+
 export type { Client, ClientPlan, ClientPainel, ClientDuracaoPlano };
 
 function rowToClient(row: Record<string, unknown>): Client {
@@ -14,7 +34,7 @@ function rowToClient(row: Record<string, unknown>): Client {
     name: row.name as string,
     phone: row.phone as string,
     email: (row.email as string) ?? "",
-    plan: row.plan as ClientPlan,
+    plan: (DB_TO_PLAN_LABEL[painel]?.[row.plan as string] ?? row.plan) as ClientPlan,
     devices: row.devices as number,
     username: row.username as string,
     password: row.password as string,
@@ -73,12 +93,17 @@ export function useClients() {
     async (client: Omit<Client, "id" | "createdAt">) => {
       if (!user) return;
       const expirationDate = calcularVencimento(client.painel, client.dataRenovacao);
+      const dbPlan = PLAN_TO_DB[client.plan];
+      if (!dbPlan) {
+        toast.error("Plano inválido.");
+        return;
+      }
       const insertData = {
         user_id: user.id,
         name: client.name,
         phone: client.phone,
         email: client.email || null,
-        plan: client.plan,
+        plan: dbPlan,
         devices: client.devices,
         username: client.username,
         password: client.password,
@@ -114,7 +139,7 @@ export function useClients() {
       if (updates.name !== undefined) dbUpdates.name = updates.name;
       if (updates.phone !== undefined) dbUpdates.phone = updates.phone;
       if (updates.email !== undefined) dbUpdates.email = updates.email;
-      if (updates.plan !== undefined) dbUpdates.plan = updates.plan;
+      if (updates.plan !== undefined) dbUpdates.plan = PLAN_TO_DB[updates.plan] ?? updates.plan;
       if (updates.devices !== undefined) dbUpdates.devices = updates.devices;
       if (updates.username !== undefined) dbUpdates.username = updates.username;
       if (updates.password !== undefined) dbUpdates.password = updates.password;
