@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { useClients } from "@/hooks/useClients";
+import { usePayments } from "@/hooks/usePayments";
 import { ClientRow } from "@/components/ClientRow";
 import { ClientForm } from "@/components/ClientForm";
 import { StatsCard } from "@/components/StatsCard";
@@ -16,6 +17,7 @@ type FilterStatus = "all" | "active" | "expiring" | "expired";
 const Index = () => {
   const navigate = useNavigate();
   const { clients, loading, addClient, updateClient, deleteClient, renewClient } = useClients();
+  const { payments, refetchPayments } = usePayments();
   const { user, signOut } = useAuth();
   const [showForm, setShowForm] = useState(false);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
@@ -59,17 +61,19 @@ const Index = () => {
     }
   };
 
-  const handleRenew = (id: string) => {
+  const handleRenew = async (id: string) => {
     if (confirm("Marcar este cliente como renovado? Isso atualiza a data de pagamento e renovação para hoje.")) {
-      renewClient(id);
+      await renewClient(id);
+      refetchPayments();
     }
   };
 
-  const handleSave = (data: Omit<Client, "id" | "createdAt">) => {
+  const handleSave = async (data: Omit<Client, "id" | "createdAt">) => {
     if (editingClient) {
-      updateClient(editingClient.id, data);
+      await updateClient(editingClient.id, data);
     } else {
-      addClient(data);
+      await addClient(data);
+      refetchPayments();
     }
     setEditingClient(null);
   };
@@ -143,7 +147,7 @@ const Index = () => {
             </div>
             <div className="space-y-2">
               <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">💰 Receita Recebida</h3>
-              <ReceivedRevenueCards clients={clients} />
+              <ReceivedRevenueCards payments={payments} />
             </div>
           </div>
         )}

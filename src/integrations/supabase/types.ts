@@ -86,6 +86,50 @@ export type Database = {
         }
         Relationships: []
       }
+      payments: {
+        Row: {
+          client_id: string
+          created_at: string
+          data_pagamento: string
+          id: string
+          painel: string | null
+          plano: string | null
+          status: string
+          user_id: string
+          valor_pago: number
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          data_pagamento?: string
+          id?: string
+          painel?: string | null
+          plano?: string | null
+          status?: string
+          user_id: string
+          valor_pago?: number
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          data_pagamento?: string
+          id?: string
+          painel?: string | null
+          plano?: string | null
+          status?: string
+          user_id?: string
+          valor_pago?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

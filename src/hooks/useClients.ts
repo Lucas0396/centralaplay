@@ -128,6 +128,16 @@ export function useClients() {
         toast.error(`Erro do banco: ${error.message}${error.details ? ' | ' + error.details : ''}${error.hint ? ' | Dica: ' + error.hint : ''}`);
       } else if (data) {
         setClients((prev) => [rowToClient(data as Record<string, unknown>), ...prev]);
+        // Register payment automatically
+        await (supabase as any).from("payments").insert({
+          client_id: data.id,
+          user_id: user.id,
+          valor_pago: client.valorPlano || 0,
+          status: "pago",
+          data_pagamento: new Date().toISOString(),
+          painel: client.painel,
+          plano: dbPlan,
+        });
         toast.success("Cliente salvo com sucesso ✅");
       }
     },
@@ -207,6 +217,16 @@ export function useClients() {
       setClients((prev) =>
         prev.map((c) => (c.id === id ? rowToClient(data as Record<string, unknown>) : c))
       );
+      // Register payment on renewal
+      await (supabase as any).from("payments").insert({
+        client_id: id,
+        user_id: user?.id,
+        valor_pago: client.valorPlano || 0,
+        status: "pago",
+        data_pagamento: today,
+        painel: client.painel,
+        plano: client.plan,
+      });
       toast.success("Cliente renovado com sucesso ✅");
     }
   }, [clients]);
