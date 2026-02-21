@@ -1,12 +1,12 @@
-import { Client } from "@/types/client";
+import { Payment } from "@/hooks/usePayments";
 import { BadgeCheck, CalendarCheck, CalendarRange } from "lucide-react";
 import { AnimatedValue } from "@/components/AnimatedValue";
 
 interface ReceivedRevenueCardsProps {
-  clients: Client[];
+  payments: Payment[];
 }
 
-export function ReceivedRevenueCards({ clients }: ReceivedRevenueCardsProps) {
+export function ReceivedRevenueCards({ payments }: ReceivedRevenueCardsProps) {
   const today = new Date();
   const todayStr = today.toISOString().split("T")[0];
   const currentMonth = today.getMonth();
@@ -16,22 +16,23 @@ export function ReceivedRevenueCards({ clients }: ReceivedRevenueCardsProps) {
   sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
   const sevenDaysAgoStr = sevenDaysAgo.toISOString().split("T")[0];
 
-  const paidClients = clients.filter((c) => c.dataPagamento);
+  const receitaHoje = payments
+    .filter((p) => p.dataPagamento.split("T")[0] === todayStr)
+    .reduce((sum, p) => sum + p.valorPago, 0);
 
-  const receitaHoje = paidClients
-    .filter((c) => c.dataPagamento === todayStr)
-    .reduce((sum, c) => sum + c.valorPlano, 0);
-
-  const receitaSemana = paidClients
-    .filter((c) => c.dataPagamento! >= sevenDaysAgoStr && c.dataPagamento! <= todayStr)
-    .reduce((sum, c) => sum + c.valorPlano, 0);
-
-  const receitaMes = paidClients
-    .filter((c) => {
-      const [y, m] = c.dataPagamento!.split("-").map(Number);
-      return y === currentYear && m - 1 === currentMonth;
+  const receitaSemana = payments
+    .filter((p) => {
+      const d = p.dataPagamento.split("T")[0];
+      return d >= sevenDaysAgoStr && d <= todayStr;
     })
-    .reduce((sum, c) => sum + c.valorPlano, 0);
+    .reduce((sum, p) => sum + p.valorPago, 0);
+
+  const receitaMes = payments
+    .filter((p) => {
+      const date = new Date(p.dataPagamento);
+      return date.getFullYear() === currentYear && date.getMonth() === currentMonth;
+    })
+    .reduce((sum, p) => sum + p.valorPago, 0);
 
   const cards = [
     { label: "Recebido Hoje", value: receitaHoje, icon: BadgeCheck, color: "text-emerald-400", bg: "bg-emerald-400/10 border-emerald-400/20" },
