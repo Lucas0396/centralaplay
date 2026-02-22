@@ -12,6 +12,8 @@ interface ClientRowProps {
   onEdit: (client: Client) => void;
   onDelete: (id: string) => void;
   onRenew: (id: string) => void;
+  isSelected?: boolean;
+  onSelect?: (id: string) => void;
 }
 
 const statusLabel: Record<ClientStatus, string> = {
@@ -34,7 +36,7 @@ function WhatsAppIcon({ className }: { className?: string }) {
   );
 }
 
-export function ClientRow({ client, onEdit, onDelete, onRenew }: ClientRowProps) {
+export function ClientRow({ client, onEdit, onDelete, onRenew, isSelected, onSelect }: ClientRowProps) {
   const status = getClientStatus(client.expirationDate);
   const days = getDaysUntilExpiration(client.expirationDate);
   const priority = getRenewalPriority(client);
@@ -59,7 +61,12 @@ export function ClientRow({ client, onEdit, onDelete, onRenew }: ClientRowProps)
   };
 
   return (
-    <tr className="border-b border-border hover:bg-muted/20 transition-colors group animate-fade-in">
+    <tr
+      onClick={() => onSelect?.(client.id)}
+      className={`border-b border-border transition-all duration-200 group animate-fade-in cursor-pointer ${
+        isSelected ? "bg-primary/10 ring-1 ring-primary/30" : "hover:bg-muted/20"
+      }`}
+    >
       <td className="py-3 px-4">
         <div>
           <p className="font-medium text-foreground text-sm">{client.name}</p>
@@ -136,17 +143,38 @@ export function ClientRow({ client, onEdit, onDelete, onRenew }: ClientRowProps)
             <WhatsAppIcon className="w-4 h-4" />
           </a>
           <button
-            onClick={() => onEdit(client)}
+            onClick={(e) => { e.stopPropagation(); onEdit(client); }}
             className="p-1.5 rounded-md text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors opacity-0 group-hover:opacity-100"
           >
             <Edit2 className="w-3.5 h-3.5" />
           </button>
-          <button
-            onClick={() => onDelete(client.id)}
-            className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors opacity-0 group-hover:opacity-100"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <button
+                onClick={(e) => e.stopPropagation()}
+                className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors opacity-0 group-hover:opacity-100"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Tem certeza que deseja excluir <strong>{client.name}</strong>? Essa ação não pode ser desfeita.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel autoFocus>Não</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={() => onDelete(client.id)}
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                >
+                  Sim, excluir
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
       </td>
     </tr>

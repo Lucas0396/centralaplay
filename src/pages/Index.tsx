@@ -1,6 +1,7 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useClients } from "@/hooks/useClients";
 import { usePayments } from "@/hooks/usePayments";
+import { useRecharges } from "@/hooks/useRecharges";
 import { ClientRow } from "@/components/ClientRow";
 import { ClientForm } from "@/components/ClientForm";
 import { StatsCard } from "@/components/StatsCard";
@@ -12,10 +13,12 @@ import { Client, getClientStatus, getRenewalPriority } from "@/types/client";
 import { RevenueTrend } from "@/components/RevenueTrend";
 import { UnitvProjectionCard } from "@/components/UnitvProjectionCard";
 import { LiveProjectionCard } from "@/components/LiveProjectionCard";
+import { UnitvRechargePanel } from "@/components/UnitvRechargePanel";
 import { Plus, Search, Tv2, Filter, LogOut, Loader2, BarChart3 } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
 
 type FilterStatus = "all" | "active" | "expiring" | "expired";
 
@@ -23,11 +26,29 @@ const Index = () => {
   const navigate = useNavigate();
   const { clients, loading, addClient, updateClient, deleteClient, renewClient } = useClients();
   const { payments, refetchPayments } = usePayments();
+  const { recharges, addRecharge } = useRecharges();
   const { user, signOut } = useAuth();
   const [showForm, setShowForm] = useState(false);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState<FilterStatus>("all");
+  const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
+  const tableRef = useRef<HTMLDivElement>(null);
+
+  // Click outside table to deselect
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (tableRef.current && !tableRef.current.contains(e.target as Node)) {
+        setSelectedClientId(null);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handleSelectClient = (id: string) => {
+    setSelectedClientId((prev) => (prev === id ? null : id));
+  };
 
   const stats = useMemo(() => ({
     total: clients.length,
@@ -59,8 +80,9 @@ const Index = () => {
     setShowForm(true);
   };
 
-  const handleDelete = (id: string) => {
-    deleteClient(id);
+  const handleDelete = async (id: string) => {
+    await deleteClient(id);
+    toast.success("Cliente excluído com sucesso");
   };
 
   const handleRenew = async (id: string) => {
@@ -164,6 +186,7 @@ const Index = () => {
             </div>
             <div className="space-y-3">
               <UnitvProjectionCard payments={payments} />
+              <UnitvRechargePanel recharges={recharges} payments={payments} onAddRecharge={addRecharge} />
             </div>
             <div className="space-y-3">
               <LiveProjectionCard payments={payments} clients={clients} />
@@ -175,7 +198,7 @@ const Index = () => {
         {!loading && <ExpirationDashboard clients={clients} onRenew={handleRenew} />}
 
         {/* Table section */}
-        <div className="card-gradient border border-border rounded-xl overflow-hidden">
+        <div ref={tableRef} className="card-gradient border border-border rounded-xl overflow-hidden">
           <div className="p-4 border-b border-border flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -241,6 +264,8 @@ const Index = () => {
                         onEdit={handleEdit}
                         onDelete={handleDelete}
                         onRenew={handleRenew}
+                        isSelected={selectedClientId === client.id}
+                        onSelect={handleSelectClient}
                       />
                     ))
                   )}

@@ -133,6 +133,57 @@ export type Database = {
           },
         ]
       }
+      unitv_recharges: {
+        Row: {
+          ano_referencia: number
+          ciclo_fechado: boolean
+          created_at: string
+          data_fechamento: string | null
+          data_recarga: string
+          dias_para_fechar: number | null
+          id: string
+          investimento: number | null
+          lucro: number | null
+          mes_referencia: number
+          quantidade_creditos: number
+          receita: number | null
+          user_id: string
+          vendas_no_ciclo: number
+        }
+        Insert: {
+          ano_referencia: number
+          ciclo_fechado?: boolean
+          created_at?: string
+          data_fechamento?: string | null
+          data_recarga?: string
+          dias_para_fechar?: number | null
+          id?: string
+          investimento?: number | null
+          lucro?: number | null
+          mes_referencia: number
+          quantidade_creditos?: number
+          receita?: number | null
+          user_id: string
+          vendas_no_ciclo?: number
+        }
+        Update: {
+          ano_referencia?: number
+          ciclo_fechado?: boolean
+          created_at?: string
+          data_fechamento?: string | null
+          data_recarga?: string
+          dias_para_fechar?: number | null
+          id?: string
+          investimento?: number | null
+          lucro?: number | null
+          mes_referencia?: number
+          quantidade_creditos?: number
+          receita?: number | null
+          user_id?: string
+          vendas_no_ciclo?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
