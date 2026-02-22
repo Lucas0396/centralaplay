@@ -37,8 +37,7 @@ const Index = () => {
       const matchesSearch =
         !search ||
         c.name.toLowerCase().includes(search.toLowerCase()) ||
-        c.phone.includes(search) ||
-        c.username.toLowerCase().includes(search.toLowerCase());
+        c.phone.includes(search);
       const matchesStatus = filterStatus === "all" || getClientStatus(c.expirationDate) === filterStatus;
       return matchesSearch && matchesStatus;
     });
@@ -163,7 +162,7 @@ const Index = () => {
         )}
 
         {/* Expiration Dashboard */}
-        {!loading && <ExpirationDashboard clients={clients} />}
+        {!loading && <ExpirationDashboard clients={clients} onRenew={handleRenew} />}
 
         {/* Table section */}
         <div className="card-gradient border border-border rounded-xl overflow-hidden">
@@ -174,7 +173,7 @@ const Index = () => {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar por nome, telefone, usuário..."
+                placeholder="Buscar por nome ou telefone..."
                 className="w-full pl-9 pr-4 py-2 bg-muted/30 border border-border rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/20 transition-colors"
               />
             </div>
@@ -207,7 +206,6 @@ const Index = () => {
                   <tr className="border-b border-border bg-muted/20">
                     <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Cliente</th>
                     <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Plano</th>
-                    <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Acesso IPTV</th>
                     <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Disp.</th>
                     <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Valor</th>
                     <th className="text-left py-3 px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Vencimento</th>
@@ -219,7 +217,7 @@ const Index = () => {
                 <tbody>
                   {filtered.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="py-12 text-center text-muted-foreground text-sm">
+                      <td colSpan={8} className="py-12 text-center text-muted-foreground text-sm">
                         {search || filterStatus !== "all"
                           ? "Nenhum cliente encontrado com esse filtro."
                           : "Nenhum cliente cadastrado ainda."}

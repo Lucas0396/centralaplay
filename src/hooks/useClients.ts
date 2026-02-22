@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Client, ClientPlan, ClientPainel, ClientDuracaoPlano, calcularVencimento } from "@/types/client";
+import { Client, ClientPlan, ClientPainel, calcularVencimento } from "@/types/client";
 import { toast } from "sonner";
 
 // Map Portuguese UI labels → DB enum values
@@ -11,7 +11,6 @@ const PLAN_TO_DB: Record<string, string> = {
   "Plus": "Standard",
   "Gold": "Premium",
   "VIP": "Ultra",
-  // Pass-through for already-mapped values
   "Basic": "Basic",
   "Standard": "Standard",
   "Premium": "Premium",
@@ -24,7 +23,7 @@ const DB_TO_PLAN_LABEL: Record<string, Record<string, string>> = {
   LIVE: { "Basic": "Básico", "Standard": "Plus", "Premium": "Gold", "Ultra": "VIP" },
 };
 
-export type { Client, ClientPlan, ClientPainel, ClientDuracaoPlano };
+export type { Client, ClientPlan, ClientPainel };
 
 function rowToClient(row: Record<string, unknown>): Client {
   const painel = ((row.painel as string) ?? "UNITV").toUpperCase() as ClientPainel;
@@ -36,8 +35,8 @@ function rowToClient(row: Record<string, unknown>): Client {
     email: (row.email as string) ?? "",
     plan: (DB_TO_PLAN_LABEL[painel]?.[row.plan as string] ?? row.plan) as ClientPlan,
     devices: row.devices as number,
-    username: row.username as string,
-    password: row.password as string,
+    username: (row.username as string) ?? "",
+    password: (row.password as string) ?? "",
     startDate: row.start_date as string,
     dataRenovacao,
     expirationDate: row.expiration_date as string,
@@ -45,7 +44,8 @@ function rowToClient(row: Record<string, unknown>): Client {
     createdAt: row.created_at as string,
     painel,
     whatsapp: (row.whatsapp as string) ?? "",
-    duracaoPlano: ((row.duracao_plano as string) ?? "30 dias") as ClientDuracaoPlano,
+    duracaoPlano: (row.duracao_plano as string) ?? "31 dias",
+    duracaoDias: (row.duracao_dias as number) ?? 31,
     linkPagamento: (row.link_pagamento as string) ?? "",
     valorPlano: (row.valor_plano as number) ?? 0,
     dataPagamento: (row.data_pagamento as string) ?? null,
@@ -70,30 +70,26 @@ export function useClients() {
     setLoading(false);
   }, [user]);
 
-  useEffect(() => {
-    fetchClients();
-  }, [fetchClients]);
+  useEffect(() => { fetchClients(); }, [fetchClients]);
 
   // Auto-refresh at midnight
   useEffect(() => {
     const now = new Date();
     const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
     const msUntilMidnight = tomorrow.getTime() - now.getTime();
-
     const timeout = setTimeout(() => {
       fetchClients();
-      // Then refresh every 24h
       const interval = setInterval(fetchClients, 24 * 60 * 60 * 1000);
       return () => clearInterval(interval);
     }, msUntilMidnight);
-
     return () => clearTimeout(timeout);
   }, [fetchClients]);
 
   const addClient = useCallback(
     async (client: Omit<Client, "id" | "createdAt">) => {
       if (!user) return;
-      const expirationDate = calcularVencimento(client.painel, client.dataRenovacao);
+      const duracaoDias = client.duracaoDias || 31;
+      const expirationDate = calcularVencimento(client.painel, client.dataRenovacao, duracaoDias);
       const dbPlan = PLAN_TO_DB[client.plan];
       if (!dbPlan) {
         toast.error("Plano inválido.");
@@ -106,8 +102,8 @@ export function useClients() {
         email: client.email || null,
         plan: dbPlan,
         devices: client.devices,
-        username: client.username,
-        password: client.password,
+        username: client.username || "",
+        password: client.password || "",
         start_date: client.startDate,
         data_renovacao: client.dataRenovacao,
         expiration_date: expirationDate,
@@ -115,20 +111,19 @@ export function useClients() {
         painel: client.painel,
         whatsapp: client.whatsapp || null,
         duracao_plano: client.duracaoPlano,
+        duracao_dias: duracaoDias,
         link_pagamento: client.linkPagamento || null,
         valor_plano: client.valorPlano,
       };
-      const { data, error } = await (supabase
-        .from("clients") as any)
+      const { data, error } = await (supabase.from("clients") as any)
         .insert(insertData)
         .select()
         .single();
       if (error) {
         console.error("[APLAY] SUPABASE INSERT ERROR:", JSON.stringify(error, null, 2));
-        toast.error(`Erro do banco: ${error.message}${error.details ? ' | ' + error.details : ''}${error.hint ? ' | Dica: ' + error.hint : ''}`);
+        toast.error(`Erro do banco: ${error.message}`);
       } else if (data) {
         setClients((prev) => [rowToClient(data as Record<string, unknown>), ...prev]);
-        // Register payment automatically
         await (supabase as any).from("payments").insert({
           client_id: data.id,
           user_id: user.id,
@@ -160,13 +155,15 @@ export function useClients() {
       if (updates.painel !== undefined) dbUpdates.painel = updates.painel;
       if (updates.whatsapp !== undefined) dbUpdates.whatsapp = updates.whatsapp;
       if (updates.duracaoPlano !== undefined) dbUpdates.duracao_plano = updates.duracaoPlano;
+      if (updates.duracaoDias !== undefined) dbUpdates.duracao_dias = updates.duracaoDias;
       if (updates.linkPagamento !== undefined) dbUpdates.link_pagamento = updates.linkPagamento;
       if (updates.valorPlano !== undefined) dbUpdates.valor_plano = updates.valorPlano;
 
       const painel = updates.painel;
       const dataRenovacao = updates.dataRenovacao;
-      if (painel && dataRenovacao) {
-        dbUpdates.expiration_date = calcularVencimento(painel, dataRenovacao);
+      const duracaoDias = updates.duracaoDias;
+      if (dataRenovacao && duracaoDias) {
+        dbUpdates.expiration_date = calcularVencimento(painel || "UNITV", dataRenovacao, duracaoDias);
       }
 
       const { data, error } = await supabase
@@ -199,7 +196,8 @@ export function useClients() {
     const client = clients.find((c) => c.id === id);
     if (!client) return;
     const today = new Date().toISOString().split("T")[0];
-    const newExpiration = calcularVencimento(client.painel, today);
+    const duracaoDias = client.duracaoDias || 31;
+    const newExpiration = calcularVencimento(client.painel, today, duracaoDias);
     const { data, error } = await supabase
       .from("clients")
       .update({
@@ -217,7 +215,6 @@ export function useClients() {
       setClients((prev) =>
         prev.map((c) => (c.id === id ? rowToClient(data as Record<string, unknown>) : c))
       );
-      // Register payment on renewal
       await (supabase as any).from("payments").insert({
         client_id: id,
         user_id: user?.id,
@@ -225,11 +222,11 @@ export function useClients() {
         status: "pago",
         data_pagamento: today,
         painel: client.painel,
-        plano: client.plan,
+        plano: PLAN_TO_DB[client.plan] || client.plan,
       });
-      toast.success("Cliente renovado com sucesso ✅");
+      toast.success("Renovação confirmada ✅");
     }
-  }, [clients]);
+  }, [clients, user]);
 
   return { clients, loading, addClient, updateClient, deleteClient, renewClient };
 }
