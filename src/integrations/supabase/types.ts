@@ -20,6 +20,7 @@ export type Database = {
           data_pagamento: string | null
           data_renovacao: string
           devices: number
+          duracao_dias: number
           duracao_plano: string | null
           email: string | null
           expiration_date: string
@@ -43,6 +44,7 @@ export type Database = {
           data_pagamento?: string | null
           data_renovacao?: string
           devices?: number
+          duracao_dias?: number
           duracao_plano?: string | null
           email?: string | null
           expiration_date: string
@@ -51,13 +53,13 @@ export type Database = {
           name: string
           notes?: string | null
           painel?: string | null
-          password: string
+          password?: string
           phone: string
           plan?: Database["public"]["Enums"]["client_plan"]
           start_date?: string
           updated_at?: string
           user_id: string
-          username: string
+          username?: string
           valor_plano?: number | null
           whatsapp?: string | null
         }
@@ -66,6 +68,7 @@ export type Database = {
           data_pagamento?: string | null
           data_renovacao?: string
           devices?: number
+          duracao_dias?: number
           duracao_plano?: string | null
           email?: string | null
           expiration_date?: string

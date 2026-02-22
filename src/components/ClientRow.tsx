@@ -1,5 +1,5 @@
-import { Client, ClientStatus, getClientStatus, getDaysUntilExpiration, ClientPlan, getRenewalPriority, RenewalPriority, formatDateBR, buildWhatsAppUrl } from "@/types/client";
-import { Edit2, Trash2, Eye, EyeOff, Copy, Check, RefreshCw } from "lucide-react";
+import { Client, ClientStatus, getClientStatus, getDaysUntilExpiration, getRenewalPriority, RenewalPriority, formatDateBR, buildWhatsAppUrl } from "@/types/client";
+import { Edit2, Trash2, RefreshCw } from "lucide-react";
 import { useState } from "react";
 
 interface ClientRowProps {
@@ -21,7 +21,6 @@ const priorityConfig: Record<RenewalPriority, { emoji: string; label: string; cl
   low: { emoji: "🟡", label: "Baixa", className: "text-yellow-400 bg-yellow-400/10 border-yellow-400/20" },
 };
 
-// WhatsApp SVG icon
 function WhatsAppIcon({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="currentColor">
@@ -34,14 +33,7 @@ export function ClientRow({ client, onEdit, onDelete, onRenew }: ClientRowProps)
   const status = getClientStatus(client.expirationDate);
   const days = getDaysUntilExpiration(client.expirationDate);
   const priority = getRenewalPriority(client);
-  const [showPass, setShowPass] = useState(false);
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = (text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  };
+  const [renewing, setRenewing] = useState(false);
 
   const pCfg = priorityConfig[priority];
 
@@ -52,6 +44,12 @@ export function ClientRow({ client, onEdit, onDelete, onRenew }: ClientRowProps)
     : days === 1
     ? "Vence em 1 dia"
     : `Vence em ${days} dias`;
+
+  const handleRenew = async () => {
+    setRenewing(true);
+    await onRenew(client.id);
+    setTimeout(() => setRenewing(false), 3000);
+  };
 
   return (
     <tr className="border-b border-border hover:bg-muted/20 transition-colors group animate-fade-in">
@@ -66,31 +64,7 @@ export function ClientRow({ client, onEdit, onDelete, onRenew }: ClientRowProps)
           <span className="text-xs font-medium px-2 py-0.5 rounded border text-primary border-primary/30 bg-primary/10">
             {client.plan}
           </span>
-          <span className="text-xs text-muted-foreground">{client.painel}</span>
-        </div>
-      </td>
-      <td className="py-3 px-4">
-        <div className="flex items-center gap-1.5">
-          <code className="text-xs text-muted-foreground bg-muted/40 px-2 py-0.5 rounded">
-            {client.username}
-          </code>
-          <div className="flex items-center gap-1">
-            <code className="text-xs text-muted-foreground bg-muted/40 px-2 py-0.5 rounded">
-              {showPass ? client.password : "••••••"}
-            </code>
-            <button
-              onClick={() => setShowPass(!showPass)}
-              className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-foreground transition-all"
-            >
-              {showPass ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-            </button>
-            <button
-              onClick={() => handleCopy(`Usuário: ${client.username}\nSenha: ${client.password}`)}
-              className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-primary transition-all"
-            >
-              {copied ? <Check className="w-3 h-3 text-status-active" /> : <Copy className="w-3 h-3" />}
-            </button>
-          </div>
+          <span className="text-xs text-muted-foreground">{client.painel} • {client.duracaoDias}d</span>
         </div>
       </td>
       <td className="py-3 px-4 text-sm text-muted-foreground">
@@ -118,11 +92,12 @@ export function ClientRow({ client, onEdit, onDelete, onRenew }: ClientRowProps)
       <td className="py-3 px-4">
         <div className="flex items-center gap-1.5">
           <button
-            onClick={() => onRenew(client.id)}
+            onClick={handleRenew}
+            disabled={renewing}
             title="Marcar como Renovado"
-            className="p-1.5 rounded-md text-emerald-400 hover:text-emerald-300 hover:bg-emerald-400/10 transition-colors"
+            className="p-1.5 rounded-md text-emerald-400 hover:text-emerald-300 hover:bg-emerald-400/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            <RefreshCw className="w-4 h-4" />
+            <RefreshCw className={`w-4 h-4 ${renewing ? "animate-spin" : ""}`} />
           </button>
           <a
             href={buildWhatsAppUrl(client)}

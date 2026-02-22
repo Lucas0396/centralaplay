@@ -1,18 +1,50 @@
 export type ClientStatus = "active" | "expiring" | "expired";
 
-// Plans per painel
-export const PLANS_BY_PAINEL = {
-  UNITV: ["Básico", "Família", "Gold", "VIP"] as const,
-  LIVE: ["Básico", "Plus", "Família"] as const,
-};
-
 export type ClientPlan = "Basic" | "Standard" | "Premium" | "Ultra" | "Básico" | "Família" | "Gold" | "VIP" | "Plus";
 
 export type ClientPainel = "UNITV" | "LIVE";
 
-export type ClientDuracaoPlano = "30 dias" | "90 dias";
-
 export type RenewalPriority = "high" | "medium" | "low";
+
+// Plan configuration with duration and default value
+export interface PlanConfig {
+  nome: string;
+  duracaoDias: number;
+  valor: number;
+  descricao: string;
+}
+
+// Plans per painel with full config
+export const PLAN_CONFIGS: Record<ClientPainel, PlanConfig[]> = {
+  UNITV: [
+    { nome: "Básico", duracaoDias: 31, valor: 35, descricao: "31 dias" },
+    { nome: "Família", duracaoDias: 90, valor: 90, descricao: "3 meses" },
+    { nome: "Gold", duracaoDias: 180, valor: 170, descricao: "6 meses" },
+    { nome: "VIP", duracaoDias: 365, valor: 340, descricao: "12 meses" },
+  ],
+  LIVE: [
+    { nome: "Básico", duracaoDias: 31, valor: 25, descricao: "Mensal" },
+    { nome: "Plus", duracaoDias: 90, valor: 98, descricao: "3 meses" },
+    { nome: "Família", duracaoDias: 90, valor: 119, descricao: "3 meses" },
+  ],
+};
+
+// Flat list of plan names per painel (for backwards compat)
+export const PLANS_BY_PAINEL: Record<ClientPainel, readonly string[]> = {
+  UNITV: PLAN_CONFIGS.UNITV.map((p) => p.nome),
+  LIVE: PLAN_CONFIGS.LIVE.map((p) => p.nome),
+};
+
+// Helper to find plan config
+export function getPlanConfig(painel: ClientPainel, planName: string): PlanConfig | undefined {
+  return PLAN_CONFIGS[painel].find((p) => p.nome === planName);
+}
+
+// Default plan values (derived from configs)
+export const DEFAULT_PLAN_VALUES: Record<ClientPainel, Record<string, number>> = {
+  UNITV: Object.fromEntries(PLAN_CONFIGS.UNITV.map((p) => [p.nome, p.valor])),
+  LIVE: Object.fromEntries(PLAN_CONFIGS.LIVE.map((p) => [p.nome, p.valor])),
+};
 
 export interface Client {
   id: string;
@@ -30,7 +62,8 @@ export interface Client {
   createdAt: string;
   painel: ClientPainel;
   whatsapp: string;
-  duracaoPlano: ClientDuracaoPlano;
+  duracaoPlano: string;
+  duracaoDias: number;
   linkPagamento: string;
   valorPlano: number;
   dataPagamento: string | null;
@@ -42,25 +75,15 @@ export const PAYMENT_LINKS: Record<ClientPainel, string> = {
   UNITV: "https://planosunitv.lovable.app",
 };
 
-// Default plan values
-export const DEFAULT_PLAN_VALUES: Record<ClientPainel, Record<string, number>> = {
-  LIVE: { "Básico": 25, "Plus": 25, "Família": 25 },
-  UNITV: { "Básico": 35, "Família": 35, "Gold": 35, "VIP": 35 },
-};
-
-export function calcularVencimento(painel: ClientPainel, dataRenovacao: string): string {
+/**
+ * Calculate expiration date based on duration in days.
+ * No longer depends on painel — uses duracaoDias directly.
+ */
+export function calcularVencimento(_painel: ClientPainel, dataRenovacao: string, duracaoDias: number = 31): string {
   const [y, m, d] = dataRenovacao.split("-").map(Number);
   const renov = new Date(y, m - 1, d);
-
-  if (painel === "LIVE") {
-    const next = new Date(renov);
-    next.setMonth(next.getMonth() + 1);
-    return next.toISOString().split("T")[0];
-  } else {
-    const next = new Date(renov);
-    next.setDate(next.getDate() + 31);
-    return next.toISOString().split("T")[0];
-  }
+  renov.setDate(renov.getDate() + duracaoDias);
+  return renov.toISOString().split("T")[0];
 }
 
 export function getDaysUntilExpiration(expirationDate: string): number {
@@ -80,7 +103,6 @@ export function getClientStatus(expirationDate: string): ClientStatus {
 
 export function getRenewalPriority(client: Client): RenewalPriority {
   const days = getDaysUntilExpiration(client.expirationDate);
-
   if (days <= 0) return "high";
   if (days <= 3) return "medium";
   return "low";
@@ -112,51 +134,16 @@ export function buildWhatsAppUrl(client: Client): string {
 
   switch (phase) {
     case "7days":
-      message = `Olá ${client.name} 👋
-
-Passando para avisar que seu acesso vence em ${vencimento}.
-
-Para evitar qualquer interrupção, você já pode realizar a renovação pelo link abaixo:
-
-${paymentLink}
-
-Qualquer dúvida estou por aqui 🙂`;
+      message = `Olá ${client.name} 👋\n\nPassando para avisar que seu acesso vence em ${vencimento}.\n\nPara evitar qualquer interrupção, você já pode realizar a renovação pelo link abaixo:\n\n${paymentLink}\n\nQualquer dúvida estou por aqui 🙂`;
       break;
-
     case "3days":
-      message = `Olá ${client.name} 👋
-
-Seu acesso está próximo do vencimento (${vencimento}).
-
-Para continuar utilizando normalmente, realize a renovação pelo link abaixo:
-
-${paymentLink}
-
-Assim que pagar, me envie o comprovante para confirmar ✅`;
+      message = `Olá ${client.name} 👋\n\nSeu acesso está próximo do vencimento (${vencimento}).\n\nPara continuar utilizando normalmente, realize a renovação pelo link abaixo:\n\n${paymentLink}\n\nAssim que pagar, me envie o comprovante para confirmar ✅`;
       break;
-
     case "today":
-      message = `Olá ${client.name} 👋
-
-Seu acesso vence hoje (${vencimento}).
-
-Para evitar a suspensão, faça a renovação pelo link abaixo:
-
-${paymentLink}
-
-Após o pagamento, me envie o comprovante para ativação imediata ✅`;
+      message = `Olá ${client.name} 👋\n\nSeu acesso vence hoje (${vencimento}).\n\nPara evitar a suspensão, faça a renovação pelo link abaixo:\n\n${paymentLink}\n\nApós o pagamento, me envie o comprovante para ativação imediata ✅`;
       break;
-
     default:
-      message = `Olá ${client.name} 👋
-
-Seu acesso vence em ${vencimento}.
-
-Para continuar sem interrupções, faça a renovação pelo link abaixo:
-
-${paymentLink}
-
-Assim que pagar, me envie o comprovante ✅`;
+      message = `Olá ${client.name} 👋\n\nSeu acesso vence em ${vencimento}.\n\nPara continuar sem interrupções, faça a renovação pelo link abaixo:\n\n${paymentLink}\n\nAssim que pagar, me envie o comprovante ✅`;
       break;
   }
 

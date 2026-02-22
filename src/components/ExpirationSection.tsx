@@ -1,7 +1,7 @@
 import { Client, getDaysUntilExpiration, formatDateBR, buildWhatsAppUrl, getRenewalPriority } from "@/types/client";
-import { AlertTriangle, Clock, CalendarClock } from "lucide-react";
+import { AlertTriangle, Clock, CalendarClock, RefreshCw } from "lucide-react";
+import { useState } from "react";
 
-// WhatsApp SVG icon
 function WhatsAppIcon({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="currentColor">
@@ -15,9 +15,10 @@ interface ExpirationSectionProps {
   icon: React.ReactNode;
   clients: Client[];
   accentClass: string;
+  onRenew?: (id: string) => void;
 }
 
-export function ExpirationSection({ title, icon, clients, accentClass }: ExpirationSectionProps) {
+export function ExpirationSection({ title, icon, clients, accentClass, onRenew }: ExpirationSectionProps) {
   if (clients.length === 0) return null;
 
   const sorted = [...clients].sort((a, b) => {
@@ -38,32 +39,61 @@ export function ExpirationSection({ title, icon, clients, accentClass }: Expirat
       </div>
       <div className="divide-y divide-border">
         {sorted.map((client) => (
-          <div key={client.id} className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-muted/20 transition-colors">
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-foreground truncate">{client.name}</p>
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <span>{client.painel}</span>
-                <span>•</span>
-                <span>{formatDateBR(client.expirationDate)}</span>
-                {client.valorPlano > 0 && (
-                  <>
-                    <span>•</span>
-                    <span className="text-green-400">R$ {client.valorPlano.toFixed(2)}</span>
-                  </>
-                )}
-              </div>
-            </div>
-            <a
-              href={buildWhatsAppUrl(client)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-green-500/10 text-green-400 hover:bg-green-500/20 transition-colors text-xs font-medium shrink-0"
-            >
-              <WhatsAppIcon className="w-3.5 h-3.5" />
-              Avisar
-            </a>
-          </div>
+          <ExpirationItem key={client.id} client={client} onRenew={onRenew} />
         ))}
+      </div>
+    </div>
+  );
+}
+
+function ExpirationItem({ client, onRenew }: { client: Client; onRenew?: (id: string) => void }) {
+  const [renewing, setRenewing] = useState(false);
+
+  const handleRenew = async () => {
+    if (!onRenew) return;
+    setRenewing(true);
+    await onRenew(client.id);
+    setTimeout(() => setRenewing(false), 3000);
+  };
+
+  return (
+    <div className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-muted/20 transition-colors">
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-medium text-foreground truncate">{client.name}</p>
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <span>{client.painel}</span>
+          <span>•</span>
+          <span>{client.plan}</span>
+          <span>•</span>
+          <span>{formatDateBR(client.expirationDate)}</span>
+          {client.valorPlano > 0 && (
+            <>
+              <span>•</span>
+              <span className="text-green-400">R$ {client.valorPlano.toFixed(2)}</span>
+            </>
+          )}
+        </div>
+      </div>
+      <div className="flex items-center gap-1.5 shrink-0">
+        {onRenew && (
+          <button
+            onClick={handleRenew}
+            disabled={renewing}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 transition-colors text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${renewing ? "animate-spin" : ""}`} />
+            Renovou
+          </button>
+        )}
+        <a
+          href={buildWhatsAppUrl(client)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-green-500/10 text-green-400 hover:bg-green-500/20 transition-colors text-xs font-medium"
+        >
+          <WhatsAppIcon className="w-3.5 h-3.5" />
+          Avisar
+        </a>
       </div>
     </div>
   );
@@ -71,10 +101,11 @@ export function ExpirationSection({ title, icon, clients, accentClass }: Expirat
 
 interface ExpirationDashboardProps {
   clients: Client[];
+  onRenew?: (id: string) => void;
 }
 
-export function ExpirationDashboard({ clients }: ExpirationDashboardProps) {
-  const venceHoje = clients.filter((c) => getDaysUntilExpiration(c.expirationDate) === 0);
+export function ExpirationDashboard({ clients, onRenew }: ExpirationDashboardProps) {
+  const venceHoje = clients.filter((c) => getDaysUntilExpiration(c.expirationDate) <= 0);
   const vence3dias = clients.filter((c) => {
     const days = getDaysUntilExpiration(c.expirationDate);
     return days > 0 && days <= 3;
@@ -89,22 +120,25 @@ export function ExpirationDashboard({ clients }: ExpirationDashboardProps) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
       <ExpirationSection
-        title="Vence Hoje"
+        title="Vence Hoje / Vencido"
         icon={<AlertTriangle className="w-4 h-4 text-destructive" />}
         clients={venceHoje}
         accentClass="text-destructive"
+        onRenew={onRenew}
       />
       <ExpirationSection
         title="Vence em 3 dias"
         icon={<Clock className="w-4 h-4 text-orange-400" />}
         clients={vence3dias}
         accentClass="text-orange-400"
+        onRenew={onRenew}
       />
       <ExpirationSection
         title="Vence em 7 dias"
         icon={<CalendarClock className="w-4 h-4 text-yellow-400" />}
         clients={vence7dias}
         accentClass="text-yellow-400"
+        onRenew={onRenew}
       />
     </div>
   );
