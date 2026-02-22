@@ -11,6 +11,7 @@ import { RenewedClientsCard } from "@/components/RenewedClientsCard";
 import { Client, getClientStatus, getRenewalPriority } from "@/types/client";
 import { RevenueTrend } from "@/components/RevenueTrend";
 import { UnitvProjectionCard } from "@/components/UnitvProjectionCard";
+import { LiveProjectionCard } from "@/components/LiveProjectionCard";
 import { Plus, Search, Tv2, Filter, LogOut, Loader2, BarChart3 } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useNavigate } from "react-router-dom";
@@ -163,6 +164,9 @@ const Index = () => {
             </div>
             <div className="space-y-3">
               <UnitvProjectionCard payments={payments} />
+            </div>
+            <div className="space-y-3">
+              <LiveProjectionCard payments={payments} clients={clients} />
             </div>
           </div>
         )}

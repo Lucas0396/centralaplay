@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { Payment } from "@/hooks/usePayments";
 import { AnimatedValue } from "@/components/AnimatedValue";
-import { Rocket, TrendingUp, Target, Timer, Repeat } from "lucide-react";
+import { Rocket, TrendingUp, Target, Timer, Repeat, ShoppingCart } from "lucide-react";
 
 interface UnitvProjectionCardProps {
   payments: Payment[];
@@ -18,7 +18,7 @@ export function UnitvProjectionCard({ payments }: UnitvProjectionCardProps) {
   const currentYear = today.getFullYear();
 
   const stats = useMemo(() => {
-    // Filter UnitTV payments for current month
+    // Filter UnitTV payments for current month (real data)
     const unitvMes = payments.filter((p) => {
       const d = new Date(p.dataPagamento);
       return (
@@ -28,28 +28,38 @@ export function UnitvProjectionCard({ payments }: UnitvProjectionCardProps) {
       );
     });
 
-    // Each Básico (31 days) payment = 1 credit sold
-    const totalCreditos = unitvMes.length;
-    const ciclosConcluidos = Math.floor(totalCreditos / CREDITOS_POR_CICLO);
-    const creditosRestantes = totalCreditos % CREDITOS_POR_CICLO;
+    // Previous month for comparison
+    const prevMonth = currentMonth === 0 ? 11 : currentMonth - 1;
+    const prevYear = currentMonth === 0 ? currentYear - 1 : currentYear;
+    const unitvMesAnterior = payments.filter((p) => {
+      const d = new Date(p.dataPagamento);
+      return (
+        d.getFullYear() === prevYear &&
+        d.getMonth() === prevMonth &&
+        (p.painel?.toUpperCase() ?? "UNITV") === "UNITV"
+      );
+    });
 
-    const lucroAcumulado = ciclosConcluidos * LUCRO_POR_CICLO;
-    const lucroMedioPorCiclo = ciclosConcluidos > 0 ? lucroAcumulado / ciclosConcluidos : LUCRO_POR_CICLO;
-    const projecaoAnual = lucroAcumulado * 12;
+    const vendasRealizadas = unitvMes.length;
+    const vendasMesAnterior = unitvMesAnterior.length;
+    const ciclosConcluidos = Math.floor(vendasRealizadas / CREDITOS_POR_CICLO);
+    const creditosRestantes = vendasRealizadas % CREDITOS_POR_CICLO;
 
-    // Time to complete a cycle
+    const lucroMensal = ciclosConcluidos * LUCRO_POR_CICLO;
+    const lucroMedioPorCiclo = ciclosConcluidos > 0 ? lucroMensal / ciclosConcluidos : LUCRO_POR_CICLO;
+    const projecaoAnual = lucroMensal * 12;
+
+    // Time calculations
     const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
     const dayOfMonth = today.getDate();
-    const daysElapsed = dayOfMonth;
     const daysRemaining = daysInMonth - dayOfMonth;
 
     const tempoMedioPorCiclo = ciclosConcluidos > 0
-      ? Math.round(daysElapsed / ciclosConcluidos)
-      : totalCreditos > 0
-        ? Math.round((daysElapsed / totalCreditos) * CREDITOS_POR_CICLO)
+      ? Math.round(dayOfMonth / ciclosConcluidos)
+      : vendasRealizadas > 0
+        ? Math.round((dayOfMonth / vendasRealizadas) * CREDITOS_POR_CICLO)
         : null;
 
-    // Estimate cycles until end of month
     const ciclosEstimadosRestantes = tempoMedioPorCiclo && tempoMedioPorCiclo > 0
       ? Math.floor(daysRemaining / tempoMedioPorCiclo)
       : 0;
@@ -57,11 +67,17 @@ export function UnitvProjectionCard({ payments }: UnitvProjectionCardProps) {
 
     const escalando = ciclosConcluidos > 5;
 
+    // Comparison
+    const ciclosMesAnterior = Math.floor(vendasMesAnterior / CREDITOS_POR_CICLO);
+    const lucroMesAnterior = ciclosMesAnterior * LUCRO_POR_CICLO;
+    const crescimento = lucroMensal > lucroMesAnterior;
+    const diferencaLucro = lucroMensal - lucroMesAnterior;
+
     return {
-      totalCreditos,
+      vendasRealizadas,
       ciclosConcluidos,
       creditosRestantes,
-      lucroAcumulado,
+      lucroMensal,
       lucroMedioPorCiclo,
       projecaoAnual,
       tempoMedioPorCiclo,
@@ -69,6 +85,9 @@ export function UnitvProjectionCard({ payments }: UnitvProjectionCardProps) {
       ciclosTotalEstimado,
       escalando,
       daysRemaining,
+      crescimento,
+      diferencaLucro,
+      vendasMesAnterior,
     };
   }, [payments, currentMonth, currentYear]);
 
@@ -84,7 +103,17 @@ export function UnitvProjectionCard({ payments }: UnitvProjectionCardProps) {
         </div>
       </div>
 
-      <div className="p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+      <div className="p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        {/* Vendas Realizadas */}
+        <div className="bg-muted/20 border border-border rounded-lg p-4 flex flex-col gap-1">
+          <div className="flex items-center gap-2 text-muted-foreground text-[11px] uppercase tracking-wider font-medium">
+            <ShoppingCart className="w-3.5 h-3.5" />
+            Vendas no mês
+          </div>
+          <p className="text-2xl font-bold text-foreground">{stats.vendasRealizadas}</p>
+          <p className="text-[10px] text-muted-foreground">mês anterior: {stats.vendasMesAnterior}</p>
+        </div>
+
         {/* Ciclos Concluídos */}
         <div className="bg-muted/20 border border-border rounded-lg p-4 flex flex-col gap-1">
           <div className="flex items-center gap-2 text-muted-foreground text-[11px] uppercase tracking-wider font-medium">
@@ -92,7 +121,7 @@ export function UnitvProjectionCard({ payments }: UnitvProjectionCardProps) {
             Ciclos concluídos
           </div>
           <p className="text-2xl font-bold text-foreground">{stats.ciclosConcluidos}</p>
-          <p className="text-[10px] text-muted-foreground">{stats.creditosRestantes}/{CREDITOS_POR_CICLO} créditos p/ próximo</p>
+          <p className="text-[10px] text-muted-foreground">{stats.creditosRestantes}/{CREDITOS_POR_CICLO} p/ próximo</p>
         </div>
 
         {/* Lucro Acumulado */}
@@ -102,7 +131,7 @@ export function UnitvProjectionCard({ payments }: UnitvProjectionCardProps) {
             Lucro do mês
           </div>
           <p className="text-2xl font-bold text-emerald-400">
-            <AnimatedValue value={stats.lucroAcumulado} />
+            <AnimatedValue value={stats.lucroMensal} />
           </p>
           <p className="text-[10px] text-muted-foreground">Média R$ {stats.lucroMedioPorCiclo.toFixed(0)}/ciclo</p>
         </div>
@@ -117,7 +146,7 @@ export function UnitvProjectionCard({ payments }: UnitvProjectionCardProps) {
             {stats.tempoMedioPorCiclo ? `${stats.tempoMedioPorCiclo}d` : "—"}
           </p>
           <p className="text-[10px] text-muted-foreground">
-            {stats.daysRemaining} dias restantes no mês
+            {stats.daysRemaining} dias restantes
           </p>
         </div>
 
@@ -134,11 +163,20 @@ export function UnitvProjectionCard({ payments }: UnitvProjectionCardProps) {
         </div>
       </div>
 
-      {/* Estimativa + Escalando */}
+      {/* Estimativa + Escalando + Comparação */}
       <div className="px-4 pb-4 flex flex-wrap items-center gap-3">
         {stats.ciclosEstimadosRestantes > 0 && (
           <div className="text-xs text-muted-foreground bg-muted/20 border border-border rounded-lg px-3 py-2">
-            📊 Estimativa até fim do mês: <span className="text-foreground font-semibold">{stats.ciclosTotalEstimado} ciclos</span> · Lucro estimado: <span className="text-emerald-400 font-semibold">R$ {(stats.ciclosTotalEstimado * LUCRO_POR_CICLO).toFixed(0)}</span>
+            📊 Estimativa: <span className="text-foreground font-semibold">{stats.ciclosTotalEstimado} ciclos</span> · Lucro: <span className="text-emerald-400 font-semibold">R$ {(stats.ciclosTotalEstimado * LUCRO_POR_CICLO).toFixed(0)}</span>
+          </div>
+        )}
+        {stats.diferencaLucro !== 0 && (
+          <div className={`text-xs rounded-lg px-3 py-2 border ${
+            stats.crescimento
+              ? "bg-emerald-400/5 border-emerald-400/20 text-emerald-400"
+              : "bg-red-400/5 border-red-400/20 text-red-400"
+          }`}>
+            {stats.crescimento ? "📈" : "📉"} {stats.crescimento ? "Crescimento" : "Queda"} de R$ {Math.abs(stats.diferencaLucro)} vs mês anterior
           </div>
         )}
         {stats.escalando && (
