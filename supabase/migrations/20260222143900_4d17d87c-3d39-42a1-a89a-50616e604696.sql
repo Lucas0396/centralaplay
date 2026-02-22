@@ -1,0 +1,1 @@
+ALTER TABLE public.clients DROP CONSTRAINT IF EXISTS clients_duracao_plano_check;
