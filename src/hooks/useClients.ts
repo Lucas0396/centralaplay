@@ -159,11 +159,16 @@ export function useClients() {
       if (updates.linkPagamento !== undefined) dbUpdates.link_pagamento = updates.linkPagamento;
       if (updates.valorPlano !== undefined) dbUpdates.valor_plano = updates.valorPlano;
 
-      const painel = updates.painel;
-      const dataRenovacao = updates.dataRenovacao;
-      const duracaoDias = updates.duracaoDias;
-      if (dataRenovacao && duracaoDias) {
-        dbUpdates.expiration_date = calcularVencimento(painel || "UNITV", dataRenovacao, duracaoDias);
+      // Use the expirationDate directly from updates (supports manual override)
+      if (updates.expirationDate !== undefined) {
+        dbUpdates.expiration_date = updates.expirationDate;
+      } else {
+        const painel = updates.painel;
+        const dataRenovacao = updates.dataRenovacao;
+        const duracaoDias = updates.duracaoDias;
+        if (dataRenovacao && duracaoDias) {
+          dbUpdates.expiration_date = calcularVencimento(painel || "UNITV", dataRenovacao, duracaoDias);
+        }
       }
 
       const { data, error } = await supabase

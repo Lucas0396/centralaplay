@@ -4,9 +4,11 @@ import { BadgeCheck, CalendarCheck, CalendarRange, Wallet, PiggyBank } from "luc
 import { AnimatedValue } from "@/components/AnimatedValue";
 import { calcularCustoSistema } from "@/types/client";
 import { CaixaLiquidoModal } from "@/components/CaixaLiquidoModal";
+import { Client } from "@/types/client";
 
 interface ReceivedRevenueCardsProps {
   payments: Payment[];
+  clients: Client[];
 }
 
 const descriptions: Record<string, string> = {
@@ -25,7 +27,7 @@ function getPaymentDuracaoDias(p: Payment): number {
   return 31;
 }
 
-export function ReceivedRevenueCards({ payments }: ReceivedRevenueCardsProps) {
+export function ReceivedRevenueCards({ payments, clients }: ReceivedRevenueCardsProps) {
   const [showLiquidoModal, setShowLiquidoModal] = useState(false);
 
   const today = new Date();
@@ -96,7 +98,7 @@ export function ReceivedRevenueCards({ payments }: ReceivedRevenueCardsProps) {
           </div>
         ))}
       </div>
-      {showLiquidoModal && <CaixaLiquidoModal payments={payments} onClose={() => setShowLiquidoModal(false)} />}
+      {showLiquidoModal && <CaixaLiquidoModal payments={payments} clients={clients} onClose={() => setShowLiquidoModal(false)} />}
     </>
   );
 }

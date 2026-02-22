@@ -1,11 +1,12 @@
 import { useState, useMemo } from "react";
 import { Payment } from "@/hooks/usePayments";
-import { calcularCustoSistema, formatDateBR } from "@/types/client";
-import { RefreshCw, X } from "lucide-react";
+import { Client, calcularCustoSistema, formatDateBR } from "@/types/client";
+import { RefreshCw, X, Search } from "lucide-react";
 import { AnimatedValue } from "@/components/AnimatedValue";
 
 interface RenewedClientsCardProps {
   payments: Payment[];
+  clients: Client[];
 }
 
 function getPaymentDuracaoDias(p: Payment): number {
@@ -19,6 +20,7 @@ function getPaymentDuracaoDias(p: Payment): number {
 interface RenewalDetail {
   id: string;
   clientId: string;
+  clientName: string;
   painel: string;
   plano: string;
   valorPago: number;
@@ -27,13 +29,15 @@ interface RenewalDetail {
   data: string;
 }
 
-function buildDetails(payments: Payment[]): RenewalDetail[] {
+function buildDetails(payments: Payment[], clientsMap: Map<string, Client>): RenewalDetail[] {
   return payments.map((p) => {
     const dias = getPaymentDuracaoDias(p);
     const custo = calcularCustoSistema(p.painel, dias);
+    const client = clientsMap.get(p.clientId);
     return {
       id: p.id,
       clientId: p.clientId,
+      clientName: client?.name ?? "Cliente removido",
       painel: p.painel ?? "UNITV",
       plano: p.plano ?? "Basic",
       valorPago: p.valorPago,
@@ -44,8 +48,11 @@ function buildDetails(payments: Payment[]): RenewalDetail[] {
   });
 }
 
-export function RenewedClientsCard({ payments }: RenewedClientsCardProps) {
+export function RenewedClientsCard({ payments, clients }: RenewedClientsCardProps) {
   const [showModal, setShowModal] = useState(false);
+  const [search, setSearch] = useState("");
+
+  const clientsMap = useMemo(() => new Map(clients.map((c) => [c.id, c])), [clients]);
 
   const today = new Date();
   const todayStr = today.toISOString().split("T")[0];
@@ -66,7 +73,12 @@ export function RenewedClientsCard({ payments }: RenewedClientsCardProps) {
     return { hoje, semana, mes };
   }, [payments, todayStr, sevenDaysAgoStr]);
 
-  const allDetails = useMemo(() => buildDetails(payments).sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime()), [payments]);
+  const allDetails = useMemo(() => {
+    const details = buildDetails(payments, clientsMap).sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime());
+    if (!search.trim()) return details;
+    const q = search.toLowerCase();
+    return details.filter((d) => d.clientName.toLowerCase().includes(q));
+  }, [payments, clientsMap, search]);
 
   return (
     <>
@@ -98,7 +110,7 @@ export function RenewedClientsCard({ payments }: RenewedClientsCardProps) {
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-background/80 backdrop-blur-sm" onClick={() => setShowModal(false)} />
-          <div className="relative w-full max-w-3xl card-gradient border border-border rounded-xl shadow-2xl animate-fade-in max-h-[85vh] flex flex-col">
+          <div className="relative w-full max-w-4xl card-gradient border border-border rounded-xl shadow-2xl animate-fade-in max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between p-5 border-b border-border">
               <div>
                 <h2 className="text-lg font-bold text-foreground">Clientes Renovados 🔄</h2>
@@ -108,10 +120,23 @@ export function RenewedClientsCard({ payments }: RenewedClientsCardProps) {
                 <X className="w-5 h-5" />
               </button>
             </div>
+            <div className="p-4 border-b border-border">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Buscar por nome do cliente..."
+                  className="w-full pl-9 pr-4 py-2 bg-muted/30 border border-border rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/20 transition-colors"
+                />
+              </div>
+            </div>
             <div className="overflow-auto flex-1 p-4">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border">
+                    <th className="text-left py-2 px-3 text-xs font-semibold text-muted-foreground uppercase">Cliente</th>
                     <th className="text-left py-2 px-3 text-xs font-semibold text-muted-foreground uppercase">Painel</th>
                     <th className="text-left py-2 px-3 text-xs font-semibold text-muted-foreground uppercase">Plano</th>
                     <th className="text-right py-2 px-3 text-xs font-semibold text-muted-foreground uppercase">Valor</th>
@@ -123,6 +148,7 @@ export function RenewedClientsCard({ payments }: RenewedClientsCardProps) {
                 <tbody>
                   {allDetails.map((d) => (
                     <tr key={d.id} className="border-b border-border/50 hover:bg-muted/20">
+                      <td className="py-2 px-3 text-foreground font-medium">{d.clientName}</td>
                       <td className="py-2 px-3 text-muted-foreground">{d.painel}</td>
                       <td className="py-2 px-3 text-foreground">{d.plano}</td>
                       <td className="py-2 px-3 text-right text-foreground">R$ {d.valorPago.toFixed(2)}</td>
@@ -132,7 +158,7 @@ export function RenewedClientsCard({ payments }: RenewedClientsCardProps) {
                     </tr>
                   ))}
                   {allDetails.length === 0 && (
-                    <tr><td colSpan={6} className="py-8 text-center text-muted-foreground">Nenhuma renovação registrada.</td></tr>
+                    <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">Nenhuma renovação encontrada.</td></tr>
                   )}
                 </tbody>
               </table>

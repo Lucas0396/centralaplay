@@ -83,13 +83,14 @@ export function ClientForm({ client, onSave, onClose, onRenew }: ClientFormProps
     }
   }, [client]);
 
-  // Recalculate expiration when dataRenovacao or duracaoDias changes
+  // Recalculate expiration when dataRenovacao or duracaoDias changes (only auto-calc, not when user manually edits)
+  const [manualExpiration, setManualExpiration] = useState(false);
   useEffect(() => {
-    if (form.dataRenovacao) {
+    if (form.dataRenovacao && !manualExpiration) {
       const vencimento = calcularVencimento(form.painel, form.dataRenovacao, form.duracaoDias);
       setForm((f) => ({ ...f, expirationDate: vencimento }));
     }
-  }, [form.painel, form.dataRenovacao, form.duracaoDias]);
+  }, [form.painel, form.dataRenovacao, form.duracaoDias, manualExpiration]);
 
   // Update plan config when painel or plan changes (only for new clients)
   useEffect(() => {
@@ -226,13 +227,9 @@ export function ClientForm({ client, onSave, onClose, onRenew }: ClientFormProps
               <Field label="Data de Renovação" icon={<Calendar className="w-4 h-4" />} error={errors.dataRenovacao}>
                 <input type="date" value={form.dataRenovacao} onChange={(e) => set("dataRenovacao", e.target.value)} className="form-input" />
               </Field>
-              <Field label="Vencimento (calculado)" icon={<Calendar className="w-4 h-4" />}>
-                <div className="form-input bg-muted/30 text-muted-foreground cursor-not-allowed">
-                  {form.expirationDate ? formatDateBR(form.expirationDate) : "—"}
-                  <span className="text-xs ml-2 opacity-60">
-                    (+{form.duracaoDias} dias)
-                  </span>
-                </div>
+              <Field label="Vencimento (editável)" icon={<Calendar className="w-4 h-4" />}>
+                <input type="date" value={form.expirationDate} onChange={(e) => { setManualExpiration(true); set("expirationDate", e.target.value); }} className="form-input" />
+                <p className="text-[10px] text-muted-foreground mt-0.5">Auto: +{form.duracaoDias} dias. Edite para sobrescrever.</p>
               </Field>
             </div>
           </div>

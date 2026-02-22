@@ -1,10 +1,11 @@
 import { useMemo } from "react";
 import { Payment } from "@/hooks/usePayments";
-import { calcularCustoSistema, formatDateBR, CUSTO_MENSAL_PAINEL } from "@/types/client";
+import { Client, calcularCustoSistema, formatDateBR, CUSTO_MENSAL_PAINEL } from "@/types/client";
 import { X } from "lucide-react";
 
 interface CaixaLiquidoModalProps {
   payments: Payment[];
+  clients: Client[];
   onClose: () => void;
 }
 
@@ -16,8 +17,9 @@ function getPaymentDuracaoDias(p: Payment): number {
   return 31;
 }
 
-export function CaixaLiquidoModal({ payments, onClose }: CaixaLiquidoModalProps) {
+export function CaixaLiquidoModal({ payments, clients, onClose }: CaixaLiquidoModalProps) {
   const today = new Date();
+  const clientsMap = useMemo(() => new Map(clients.map((c) => [c.id, c])), [clients]);
 
   const pagamentosMes = useMemo(() =>
     payments.filter((p) => {
@@ -34,18 +36,31 @@ export function CaixaLiquidoModal({ payments, onClose }: CaixaLiquidoModalProps)
       const custoMensal = CUSTO_MENSAL_PAINEL[painel] ?? 12;
       const custo = calcularCustoSistema(p.painel, dias);
       const lucro = p.valorPago - custo;
-      return { ...p, meses, custoMensal, custo, lucro, painel, dias };
+      const clientName = clientsMap.get(p.clientId)?.name ?? "Cliente removido";
+      return { ...p, meses, custoMensal, custo, lucro, painel, dias, clientName };
     }),
-  [pagamentosMes]);
+  [pagamentosMes, clientsMap]);
 
   const totalBruto = details.reduce((s, d) => s + d.valorPago, 0);
   const totalCusto = details.reduce((s, d) => s + d.custo, 0);
   const totalLiquido = totalBruto - totalCusto;
 
+  // Summary per panel
+  const resumoPorPainel = useMemo(() => {
+    const paineis = ["LIVE", "UNITV"] as const;
+    return paineis.map((painel) => {
+      const items = details.filter((d) => d.painel === painel);
+      const recebido = items.reduce((s, d) => s + d.valorPago, 0);
+      const custo = items.reduce((s, d) => s + d.custo, 0);
+      const lucro = recebido - custo;
+      return { painel, recebido, custo, lucro, count: items.length };
+    });
+  }, [details]);
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-background/80 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-3xl card-gradient border border-border rounded-xl shadow-2xl animate-fade-in max-h-[85vh] flex flex-col">
+      <div className="relative w-full max-w-4xl card-gradient border border-border rounded-xl shadow-2xl animate-fade-in max-h-[85vh] flex flex-col">
         <div className="flex items-center justify-between p-5 border-b border-border">
           <div>
             <h2 className="text-lg font-bold text-foreground">💰 Detalhes do Caixa Líquido</h2>
@@ -73,6 +88,7 @@ export function CaixaLiquidoModal({ payments, onClose }: CaixaLiquidoModalProps)
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border">
+                <th className="text-left py-2 px-3 text-xs font-semibold text-muted-foreground uppercase">Cliente</th>
                 <th className="text-left py-2 px-3 text-xs font-semibold text-muted-foreground uppercase">Painel</th>
                 <th className="text-left py-2 px-3 text-xs font-semibold text-muted-foreground uppercase">Plano</th>
                 <th className="text-right py-2 px-3 text-xs font-semibold text-muted-foreground uppercase">Valor Pago</th>
@@ -84,6 +100,7 @@ export function CaixaLiquidoModal({ payments, onClose }: CaixaLiquidoModalProps)
             <tbody>
               {details.map((d) => (
                 <tr key={d.id} className="border-b border-border/50 hover:bg-muted/20">
+                  <td className="py-2 px-3 text-foreground font-medium">{d.clientName}</td>
                   <td className="py-2 px-3 text-muted-foreground">{d.painel}</td>
                   <td className="py-2 px-3 text-foreground">
                     <div>{d.plano}</div>
@@ -96,10 +113,45 @@ export function CaixaLiquidoModal({ payments, onClose }: CaixaLiquidoModalProps)
                 </tr>
               ))}
               {details.length === 0 && (
-                <tr><td colSpan={6} className="py-8 text-center text-muted-foreground">Nenhum pagamento no mês atual.</td></tr>
+                <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">Nenhum pagamento no mês atual.</td></tr>
               )}
             </tbody>
           </table>
+
+          {/* Financial Summary by Panel */}
+          {details.length > 0 && (
+            <div className="mt-6 space-y-3">
+              <h3 className="text-sm font-bold text-foreground uppercase tracking-widest">📊 Resumo por Painel</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {resumoPorPainel.map(({ painel, recebido, custo, lucro, count }) => (
+                  <div key={painel} className="border border-border rounded-lg p-4 bg-muted/10">
+                    <div className="flex items-center justify-between mb-3">
+                      <h4 className="font-bold text-foreground text-sm">{painel}</h4>
+                      <span className="text-xs text-muted-foreground">{count} renovação(ões)</span>
+                    </div>
+                    <div className="space-y-1.5 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Recebido:</span>
+                        <span className="text-foreground font-medium">R$ {recebido.toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Custo sistema:</span>
+                        <span className="text-destructive font-medium">-R$ {custo.toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Seu lucro:</span>
+                        <span className="text-emerald-400 font-bold">R$ {lucro.toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between pt-1.5 border-t border-border">
+                        <span className="text-muted-foreground">Repassar {painel}:</span>
+                        <span className="text-amber-400 font-semibold">R$ {custo.toFixed(2)}</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="p-4 border-t border-border flex flex-wrap gap-6 text-sm">

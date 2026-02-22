@@ -11,6 +11,7 @@ import { RenewedClientsCard } from "@/components/RenewedClientsCard";
 import { Client, getClientStatus, getRenewalPriority } from "@/types/client";
 import { RevenueTrend } from "@/components/RevenueTrend";
 import { Plus, Search, Tv2, Filter, LogOut, Loader2, BarChart3 } from "lucide-react";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -101,6 +102,7 @@ const Index = () => {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <button
               onClick={() => navigate("/reports")}
               className="flex items-center gap-2 px-3 py-2 rounded-lg border border-border text-muted-foreground hover:text-foreground hover:bg-muted/30 text-sm font-medium transition-colors"
@@ -153,9 +155,9 @@ const Index = () => {
                 </div>
                 <RevenueTrend payments={payments} />
               </div>
-              <ReceivedRevenueCards payments={payments} />
+              <ReceivedRevenueCards payments={payments} clients={clients} />
               <div className="mt-3">
-                <RenewedClientsCard payments={payments} />
+                <RenewedClientsCard payments={payments} clients={clients} />
               </div>
             </div>
           </div>
