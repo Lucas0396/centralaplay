@@ -1,6 +1,11 @@
 import { Client, ClientStatus, getClientStatus, getDaysUntilExpiration, getRenewalPriority, RenewalPriority, formatDateBR, buildWhatsAppUrl } from "@/types/client";
-import { Edit2, Trash2, RefreshCw } from "lucide-react";
+import { Edit2, Trash2, RefreshCw, CheckCircle2 } from "lucide-react";
 import { useState } from "react";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel,
+  AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
+  AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 interface ClientRowProps {
   client: Client;
@@ -34,6 +39,7 @@ export function ClientRow({ client, onEdit, onDelete, onRenew }: ClientRowProps)
   const days = getDaysUntilExpiration(client.expirationDate);
   const priority = getRenewalPriority(client);
   const [renewing, setRenewing] = useState(false);
+  const [renewed, setRenewed] = useState(false);
 
   const pCfg = priorityConfig[priority];
 
@@ -48,7 +54,8 @@ export function ClientRow({ client, onEdit, onDelete, onRenew }: ClientRowProps)
   const handleRenew = async () => {
     setRenewing(true);
     await onRenew(client.id);
-    setTimeout(() => setRenewing(false), 3000);
+    setRenewed(true);
+    setTimeout(() => { setRenewing(false); setRenewed(false); }, 3000);
   };
 
   return (
@@ -91,14 +98,34 @@ export function ClientRow({ client, onEdit, onDelete, onRenew }: ClientRowProps)
       </td>
       <td className="py-3 px-4">
         <div className="flex items-center gap-1.5">
-          <button
-            onClick={handleRenew}
-            disabled={renewing}
-            title="Marcar como Renovado"
-            className="p-1.5 rounded-md text-emerald-400 hover:text-emerald-300 hover:bg-emerald-400/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            <RefreshCw className={`w-4 h-4 ${renewing ? "animate-spin" : ""}`} />
-          </button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <button
+                disabled={renewing}
+                title="Marcar como Renovado"
+                className="p-1.5 rounded-md text-emerald-400 hover:text-emerald-300 hover:bg-emerald-400/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                {renewed ? (
+                  <CheckCircle2 className="w-4 h-4 animate-bounce" />
+                ) : (
+                  <RefreshCw className={`w-4 h-4 ${renewing ? "animate-spin" : ""}`} />
+                )}
+              </button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Confirmar renovação</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Confirmar renovação de <strong>{client.name}</strong>?<br />
+                  Plano: {client.plan} • Valor: R$ {client.valorPlano.toFixed(2)}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction onClick={handleRenew}>Confirmar</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
           <a
             href={buildWhatsAppUrl(client)}
             target="_blank"
