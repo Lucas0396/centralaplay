@@ -62,10 +62,8 @@ const Index = () => {
   };
 
   const handleRenew = async (id: string) => {
-    if (confirm("Marcar este cliente como renovado? Isso atualiza a data de pagamento e renovação para hoje.")) {
-      await renewClient(id);
-      refetchPayments();
-    }
+    await renewClient(id);
+    refetchPayments();
   };
 
   const handleSave = async (data: Omit<Client, "id" | "createdAt">) => {

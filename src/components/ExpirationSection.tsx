@@ -1,6 +1,11 @@
 import { Client, getDaysUntilExpiration, formatDateBR, buildWhatsAppUrl, getRenewalPriority } from "@/types/client";
-import { AlertTriangle, Clock, CalendarClock, RefreshCw } from "lucide-react";
+import { AlertTriangle, Clock, CalendarClock, RefreshCw, CheckCircle2 } from "lucide-react";
 import { useState } from "react";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel,
+  AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
+  AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 function WhatsAppIcon({ className }: { className?: string }) {
   return (
@@ -48,12 +53,14 @@ export function ExpirationSection({ title, icon, clients, accentClass, onRenew }
 
 function ExpirationItem({ client, onRenew }: { client: Client; onRenew?: (id: string) => void }) {
   const [renewing, setRenewing] = useState(false);
+  const [renewed, setRenewed] = useState(false);
 
   const handleRenew = async () => {
     if (!onRenew) return;
     setRenewing(true);
     await onRenew(client.id);
-    setTimeout(() => setRenewing(false), 3000);
+    setRenewed(true);
+    setTimeout(() => { setRenewing(false); setRenewed(false); }, 3000);
   };
 
   return (
@@ -76,14 +83,34 @@ function ExpirationItem({ client, onRenew }: { client: Client; onRenew?: (id: st
       </div>
       <div className="flex items-center gap-1.5 shrink-0">
         {onRenew && (
-          <button
-            onClick={handleRenew}
-            disabled={renewing}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 transition-colors text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${renewing ? "animate-spin" : ""}`} />
-            Renovou
-          </button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <button
+                disabled={renewing}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 transition-colors text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                {renewed ? (
+                  <CheckCircle2 className="w-3.5 h-3.5 animate-bounce" />
+                ) : (
+                  <RefreshCw className={`w-3.5 h-3.5 ${renewing ? "animate-spin" : ""}`} />
+                )}
+                {renewed ? "Renovado ✅" : "Renovou"}
+              </button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Confirmar renovação</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Confirmar renovação de <strong>{client.name}</strong>?<br />
+                  Plano: {client.plan} • Valor: R$ {client.valorPlano.toFixed(2)}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction onClick={handleRenew}>Confirmar</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         )}
         <a
           href={buildWhatsAppUrl(client)}
