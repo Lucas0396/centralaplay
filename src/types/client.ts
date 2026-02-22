@@ -114,6 +114,23 @@ export function formatDateBR(dateStr: string): string {
   return `${d}/${m}/${y}`;
 }
 
+// System cost per panel (monthly)
+export const CUSTO_MENSAL_PAINEL: Record<ClientPainel, number> = {
+  UNITV: 12,
+  LIVE: 7,
+};
+
+/**
+ * Calculate system cost for a payment based on panel and plan duration.
+ * Converts days to months (31 days = 1 month).
+ */
+export function calcularCustoSistema(painel: string | null, duracaoDias: number): number {
+  const p = (painel?.toUpperCase() ?? "UNITV") as ClientPainel;
+  const custoMensal = CUSTO_MENSAL_PAINEL[p] ?? 12;
+  const meses = Math.max(1, Math.round(duracaoDias / 31));
+  return custoMensal * meses;
+}
+
 export type MessagePhase = "7days" | "3days" | "today" | "default";
 
 export function getMessagePhase(expirationDate: string): MessagePhase {

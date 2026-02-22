@@ -56,9 +56,7 @@ const Index = () => {
   };
 
   const handleDelete = (id: string) => {
-    if (confirm("Tem certeza que deseja excluir este cliente?")) {
-      deleteClient(id);
-    }
+    deleteClient(id);
   };
 
   const handleRenew = async (id: string) => {
