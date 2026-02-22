@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Payment } from "@/hooks/usePayments";
 import { AnimatedValue } from "@/components/AnimatedValue";
+import { ExplainableCard } from "@/components/ExplainableCard";
 import { Rocket, TrendingUp, Target, Timer, Repeat, ShoppingCart } from "lucide-react";
 
 interface UnitvProjectionCardProps {
@@ -18,7 +19,6 @@ export function UnitvProjectionCard({ payments }: UnitvProjectionCardProps) {
   const currentYear = today.getFullYear();
 
   const stats = useMemo(() => {
-    // Filter UnitTV payments for current month (real data)
     const unitvMes = payments.filter((p) => {
       const d = new Date(p.dataPagamento);
       return (
@@ -28,7 +28,6 @@ export function UnitvProjectionCard({ payments }: UnitvProjectionCardProps) {
       );
     });
 
-    // Previous month for comparison
     const prevMonth = currentMonth === 0 ? 11 : currentMonth - 1;
     const prevYear = currentMonth === 0 ? currentYear - 1 : currentYear;
     const unitvMesAnterior = payments.filter((p) => {
@@ -40,7 +39,22 @@ export function UnitvProjectionCard({ payments }: UnitvProjectionCardProps) {
       );
     });
 
+    // 90-day historical average for smart cycle time
+    const ninetyDaysAgo = new Date(today);
+    ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
+    const vendasUltimos90Dias = payments.filter((p) => {
+      const d = new Date(p.dataPagamento);
+      return d >= ninetyDaysAgo && d <= today && (p.painel?.toUpperCase() ?? "UNITV") === "UNITV";
+    }).length;
+
+    const mediaVendasDia = vendasUltimos90Dias / 90;
     const vendasRealizadas = unitvMes.length;
+    const creditosFaltantes = CREDITOS_POR_CICLO - (vendasRealizadas % CREDITOS_POR_CICLO);
+    const diasEstimadosProximoCiclo =
+      vendasUltimos90Dias >= 5 && mediaVendasDia > 0
+        ? Math.ceil(creditosFaltantes / mediaVendasDia)
+        : null;
+
     const vendasMesAnterior = unitvMesAnterior.length;
     const ciclosConcluidos = Math.floor(vendasRealizadas / CREDITOS_POR_CICLO);
     const creditosRestantes = vendasRealizadas % CREDITOS_POR_CICLO;
@@ -49,25 +63,16 @@ export function UnitvProjectionCard({ payments }: UnitvProjectionCardProps) {
     const lucroMedioPorCiclo = ciclosConcluidos > 0 ? lucroMensal / ciclosConcluidos : LUCRO_POR_CICLO;
     const projecaoAnual = lucroMensal * 12;
 
-    // Time calculations
     const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
     const dayOfMonth = today.getDate();
     const daysRemaining = daysInMonth - dayOfMonth;
 
-    const tempoMedioPorCiclo = ciclosConcluidos > 0
-      ? Math.round(dayOfMonth / ciclosConcluidos)
-      : vendasRealizadas > 0
-        ? Math.round((dayOfMonth / vendasRealizadas) * CREDITOS_POR_CICLO)
-        : null;
-
-    const ciclosEstimadosRestantes = tempoMedioPorCiclo && tempoMedioPorCiclo > 0
-      ? Math.floor(daysRemaining / tempoMedioPorCiclo)
-      : 0;
+    const ciclosEstimadosRestantes =
+      mediaVendasDia > 0 ? Math.floor((daysRemaining * mediaVendasDia) / CREDITOS_POR_CICLO) : 0;
     const ciclosTotalEstimado = ciclosConcluidos + ciclosEstimadosRestantes;
 
     const escalando = ciclosConcluidos > 5;
 
-    // Comparison
     const ciclosMesAnterior = Math.floor(vendasMesAnterior / CREDITOS_POR_CICLO);
     const lucroMesAnterior = ciclosMesAnterior * LUCRO_POR_CICLO;
     const crescimento = lucroMensal > lucroMesAnterior;
@@ -80,7 +85,7 @@ export function UnitvProjectionCard({ payments }: UnitvProjectionCardProps) {
       lucroMensal,
       lucroMedioPorCiclo,
       projecaoAnual,
-      tempoMedioPorCiclo,
+      diasEstimadosProximoCiclo,
       ciclosEstimadosRestantes,
       ciclosTotalEstimado,
       escalando,
@@ -104,28 +109,34 @@ export function UnitvProjectionCard({ payments }: UnitvProjectionCardProps) {
       </div>
 
       <div className="p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        {/* Vendas Realizadas */}
-        <div className="bg-muted/20 border border-border rounded-lg p-4 flex flex-col gap-1">
+        <ExplainableCard
+          explanation="Total de créditos vendidos neste mês. Cada 10 vendas formam um ciclo completo."
+          className="bg-muted/20 border border-border rounded-lg p-4 flex flex-col gap-1"
+        >
           <div className="flex items-center gap-2 text-muted-foreground text-[11px] uppercase tracking-wider font-medium">
             <ShoppingCart className="w-3.5 h-3.5" />
             Vendas no mês
           </div>
           <p className="text-2xl font-bold text-foreground">{stats.vendasRealizadas}</p>
           <p className="text-[10px] text-muted-foreground">mês anterior: {stats.vendasMesAnterior}</p>
-        </div>
+        </ExplainableCard>
 
-        {/* Ciclos Concluídos */}
-        <div className="bg-muted/20 border border-border rounded-lg p-4 flex flex-col gap-1">
+        <ExplainableCard
+          explanation="Um ciclo é fechado a cada 10 créditos vendidos. O lucro só é gerado quando o ciclo completa."
+          className="bg-muted/20 border border-border rounded-lg p-4 flex flex-col gap-1"
+        >
           <div className="flex items-center gap-2 text-muted-foreground text-[11px] uppercase tracking-wider font-medium">
             <Repeat className="w-3.5 h-3.5" />
             Ciclos concluídos
           </div>
           <p className="text-2xl font-bold text-foreground">{stats.ciclosConcluidos}</p>
           <p className="text-[10px] text-muted-foreground">{stats.creditosRestantes}/{CREDITOS_POR_CICLO} p/ próximo</p>
-        </div>
+        </ExplainableCard>
 
-        {/* Lucro Acumulado */}
-        <div className="bg-emerald-400/5 border border-emerald-400/20 rounded-lg p-4 flex flex-col gap-1">
+        <ExplainableCard
+          explanation="O lucro do UnitTV é calculado por ciclo fechado. Enquanto não atingir 10 vendas, o lucro fica acumulado."
+          className="bg-emerald-400/5 border border-emerald-400/20 rounded-lg p-4 flex flex-col gap-1"
+        >
           <div className="flex items-center gap-2 text-emerald-400 text-[11px] uppercase tracking-wider font-medium">
             <Target className="w-3.5 h-3.5" />
             Lucro do mês
@@ -134,24 +145,34 @@ export function UnitvProjectionCard({ payments }: UnitvProjectionCardProps) {
             <AnimatedValue value={stats.lucroMensal} />
           </p>
           <p className="text-[10px] text-muted-foreground">Média R$ {stats.lucroMedioPorCiclo.toFixed(0)}/ciclo</p>
-        </div>
+        </ExplainableCard>
 
-        {/* Tempo Médio */}
-        <div className="bg-muted/20 border border-border rounded-lg p-4 flex flex-col gap-1">
+        <ExplainableCard
+          explanation={
+            stats.diasEstimadosProximoCiclo !== null
+              ? `Baseado na média de vendas dos últimos 90 dias, estima-se ${stats.diasEstimadosProximoCiclo} dia(s) para fechar o próximo ciclo.`
+              : "Aguardando dados suficientes para estimativa inteligente."
+          }
+          className="bg-muted/20 border border-border rounded-lg p-4 flex flex-col gap-1"
+        >
           <div className="flex items-center gap-2 text-muted-foreground text-[11px] uppercase tracking-wider font-medium">
             <Timer className="w-3.5 h-3.5" />
             Tempo p/ ciclo
           </div>
           <p className="text-2xl font-bold text-foreground">
-            {stats.tempoMedioPorCiclo ? `${stats.tempoMedioPorCiclo}d` : "—"}
+            {stats.diasEstimadosProximoCiclo !== null ? `${stats.diasEstimadosProximoCiclo}d` : "—"}
           </p>
           <p className="text-[10px] text-muted-foreground">
-            {stats.daysRemaining} dias restantes
+            {stats.diasEstimadosProximoCiclo !== null
+              ? `${stats.daysRemaining} dias restantes`
+              : "Dados insuficientes"}
           </p>
-        </div>
+        </ExplainableCard>
 
-        {/* Projeção Anual */}
-        <div className="bg-amber-400/5 border border-amber-400/20 rounded-lg p-4 flex flex-col gap-1">
+        <ExplainableCard
+          explanation="Estimativa de quanto você pode lucrar no ano mantendo o ritmo atual de ciclos."
+          className="bg-amber-400/5 border border-amber-400/20 rounded-lg p-4 flex flex-col gap-1"
+        >
           <div className="flex items-center gap-2 text-amber-400 text-[11px] uppercase tracking-wider font-medium">
             <TrendingUp className="w-3.5 h-3.5" />
             Projeção anual
@@ -160,10 +181,9 @@ export function UnitvProjectionCard({ payments }: UnitvProjectionCardProps) {
             <AnimatedValue value={stats.projecaoAnual} />
           </p>
           <p className="text-[10px] text-muted-foreground">lucro mensal × 12</p>
-        </div>
+        </ExplainableCard>
       </div>
 
-      {/* Estimativa + Escalando + Comparação */}
       <div className="px-4 pb-4 flex flex-wrap items-center gap-3">
         {stats.ciclosEstimadosRestantes > 0 && (
           <div className="text-xs text-muted-foreground bg-muted/20 border border-border rounded-lg px-3 py-2">
@@ -187,7 +207,6 @@ export function UnitvProjectionCard({ payments }: UnitvProjectionCardProps) {
         )}
       </div>
 
-      {/* Reference table */}
       <div className="border-t border-border px-4 py-3">
         <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium mb-2">Tabela de referência</p>
         <div className="flex flex-wrap gap-x-6 gap-y-1 text-[11px] text-muted-foreground">

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Payment } from "@/hooks/usePayments";
 import { Client, getClientStatus, CUSTO_MENSAL_PAINEL } from "@/types/client";
 import { AnimatedValue } from "@/components/AnimatedValue";
+import { ExplainableCard } from "@/components/ExplainableCard";
 import { Progress } from "@/components/ui/progress";
 import {
   TrendingUp, TrendingDown, Target, Wallet, AlertTriangle,
@@ -13,7 +14,7 @@ interface LiveProjectionCardProps {
   clients: Client[];
 }
 
-const CUSTO_POR_CLIENTE = CUSTO_MENSAL_PAINEL.LIVE; // 7
+const CUSTO_POR_CLIENTE = CUSTO_MENSAL_PAINEL.LIVE;
 
 export function LiveProjectionCard({ payments, clients }: LiveProjectionCardProps) {
   const [metaMensal, setMetaMensal] = useState<number>(() => {
@@ -28,13 +29,11 @@ export function LiveProjectionCard({ payments, clients }: LiveProjectionCardProp
   const currentYear = today.getFullYear();
 
   const stats = useMemo(() => {
-    // Active LIVE clients
     const liveClients = clients.filter(
       (c) => c.painel === "LIVE" && getClientStatus(c.expirationDate) !== "expired"
     );
     const totalClientesAtivos = liveClients.length;
 
-    // LIVE payments this month
     const livePagamentosMes = payments.filter((p) => {
       const d = new Date(p.dataPagamento);
       return (
@@ -45,26 +44,21 @@ export function LiveProjectionCard({ payments, clients }: LiveProjectionCardProp
     });
     const clientesQuePagaram = livePagamentosMes.length;
 
-    // Revenue calculations using real values
     const receitaPrevista = liveClients.reduce(
-      (sum, c) => sum + Math.max(0, (c.valorPlano || 0) - CUSTO_POR_CLIENTE),
-      0
+      (sum, c) => sum + Math.max(0, (c.valorPlano || 0) - CUSTO_POR_CLIENTE), 0
     );
     const receitaRecebida = livePagamentosMes.reduce(
-      (sum, p) => sum + Math.max(0, p.valorPago - CUSTO_POR_CLIENTE),
-      0
+      (sum, p) => sum + Math.max(0, p.valorPago - CUSTO_POR_CLIENTE), 0
     );
     const receitaPendente = Math.max(0, receitaPrevista - receitaRecebida);
 
     const percentualMeta = metaMensal > 0 ? (receitaRecebida / metaMensal) * 100 : 0;
     const projecaoAnual = receitaPrevista * 12;
 
-    // Days remaining
     const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
     const daysRemaining = daysInMonth - today.getDate();
     const riscoMeta = percentualMeta < 100 && daysRemaining <= 5;
 
-    // Previous month comparison
     const prevMonth = currentMonth === 0 ? 11 : currentMonth - 1;
     const prevYear = currentMonth === 0 ? currentYear - 1 : currentYear;
     const livePagamentosMesAnterior = payments.filter((p) => {
@@ -76,25 +70,15 @@ export function LiveProjectionCard({ payments, clients }: LiveProjectionCardProp
       );
     });
     const receitaMesAnterior = livePagamentosMesAnterior.reduce(
-      (sum, p) => sum + Math.max(0, p.valorPago - CUSTO_POR_CLIENTE),
-      0
+      (sum, p) => sum + Math.max(0, p.valorPago - CUSTO_POR_CLIENTE), 0
     );
     const crescimento = receitaRecebida > receitaMesAnterior;
     const diferencaReceita = receitaRecebida - receitaMesAnterior;
 
     return {
-      totalClientesAtivos,
-      clientesQuePagaram,
-      receitaPrevista,
-      receitaRecebida,
-      receitaPendente,
-      percentualMeta,
-      projecaoAnual,
-      daysRemaining,
-      riscoMeta,
-      crescimento,
-      diferencaReceita,
-      receitaMesAnterior,
+      totalClientesAtivos, clientesQuePagaram, receitaPrevista, receitaRecebida,
+      receitaPendente, percentualMeta, projecaoAnual, daysRemaining, riscoMeta,
+      crescimento, diferencaReceita, receitaMesAnterior,
     };
   }, [payments, clients, currentMonth, currentYear, metaMensal]);
 
@@ -107,7 +91,6 @@ export function LiveProjectionCard({ payments, clients }: LiveProjectionCardProp
 
   return (
     <div className="card-gradient border border-border rounded-xl overflow-hidden animate-fade-in">
-      {/* Header */}
       <div className="p-4 border-b border-border flex items-center gap-3">
         <div className="w-9 h-9 rounded-lg bg-blue-400/10 border border-blue-400/20 flex items-center justify-center">
           <BarChart3 className="w-5 h-5 text-blue-400" />
@@ -118,10 +101,11 @@ export function LiveProjectionCard({ payments, clients }: LiveProjectionCardProp
         </div>
       </div>
 
-      {/* Stats Grid */}
       <div className="p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        {/* Receita Prevista */}
-        <div className="bg-blue-400/5 border border-blue-400/20 rounded-lg p-4 flex flex-col gap-1">
+        <ExplainableCard
+          explanation="Valor estimado se todos os clientes ativos pagarem neste mês."
+          className="bg-blue-400/5 border border-blue-400/20 rounded-lg p-4 flex flex-col gap-1"
+        >
           <div className="flex items-center gap-2 text-blue-400 text-[11px] uppercase tracking-wider font-medium">
             <Calendar className="w-3.5 h-3.5" />
             Prevista mês
@@ -130,10 +114,12 @@ export function LiveProjectionCard({ payments, clients }: LiveProjectionCardProp
             <AnimatedValue value={stats.receitaPrevista} />
           </p>
           <p className="text-[10px] text-muted-foreground">{stats.totalClientesAtivos} clientes ativos</p>
-        </div>
+        </ExplainableCard>
 
-        {/* Receita Recebida */}
-        <div className="bg-emerald-400/5 border border-emerald-400/20 rounded-lg p-4 flex flex-col gap-1">
+        <ExplainableCard
+          explanation="Total já pago pelos clientes neste mês."
+          className="bg-emerald-400/5 border border-emerald-400/20 rounded-lg p-4 flex flex-col gap-1"
+        >
           <div className="flex items-center gap-2 text-emerald-400 text-[11px] uppercase tracking-wider font-medium">
             <Wallet className="w-3.5 h-3.5" />
             Recebida mês
@@ -142,10 +128,12 @@ export function LiveProjectionCard({ payments, clients }: LiveProjectionCardProp
             <AnimatedValue value={stats.receitaRecebida} />
           </p>
           <p className="text-[10px] text-muted-foreground">{stats.clientesQuePagaram} pagamentos</p>
-        </div>
+        </ExplainableCard>
 
-        {/* Receita Pendente */}
-        <div className="bg-amber-400/5 border border-amber-400/20 rounded-lg p-4 flex flex-col gap-1">
+        <ExplainableCard
+          explanation="Valor que ainda falta receber dos clientes ativos."
+          className="bg-amber-400/5 border border-amber-400/20 rounded-lg p-4 flex flex-col gap-1"
+        >
           <div className="flex items-center gap-2 text-amber-400 text-[11px] uppercase tracking-wider font-medium">
             <Target className="w-3.5 h-3.5" />
             Pendente
@@ -154,10 +142,12 @@ export function LiveProjectionCard({ payments, clients }: LiveProjectionCardProp
             <AnimatedValue value={stats.receitaPendente} />
           </p>
           <p className="text-[10px] text-muted-foreground">{stats.daysRemaining} dias restantes</p>
-        </div>
+        </ExplainableCard>
 
-        {/* % da Meta */}
-        <div className="bg-muted/20 border border-border rounded-lg p-4 flex flex-col gap-1">
+        <ExplainableCard
+          explanation="Meta definida por você para faturamento mensal. A barra mostra quanto já foi atingido."
+          className="bg-muted/20 border border-border rounded-lg p-4 flex flex-col gap-1"
+        >
           <div className="flex items-center gap-2 text-muted-foreground text-[11px] uppercase tracking-wider font-medium">
             <Target className="w-3.5 h-3.5" />
             Meta mensal
@@ -166,10 +156,12 @@ export function LiveProjectionCard({ payments, clients }: LiveProjectionCardProp
             {stats.percentualMeta.toFixed(0)}%
           </p>
           <p className="text-[10px] text-muted-foreground">de R$ {metaMensal.toLocaleString("pt-BR")}</p>
-        </div>
+        </ExplainableCard>
 
-        {/* Projeção Anual */}
-        <div className="bg-violet-400/5 border border-violet-400/20 rounded-lg p-4 flex flex-col gap-1">
+        <ExplainableCard
+          explanation="Estimativa anual baseada na receita mensal atual."
+          className="bg-violet-400/5 border border-violet-400/20 rounded-lg p-4 flex flex-col gap-1"
+        >
           <div className="flex items-center gap-2 text-violet-400 text-[11px] uppercase tracking-wider font-medium">
             <TrendingUp className="w-3.5 h-3.5" />
             Projeção anual
@@ -178,7 +170,7 @@ export function LiveProjectionCard({ payments, clients }: LiveProjectionCardProp
             <AnimatedValue value={stats.projecaoAnual} />
           </p>
           <p className="text-[10px] text-muted-foreground">receita prevista × 12</p>
-        </div>
+        </ExplainableCard>
       </div>
 
       {/* Meta Progress Bar */}
@@ -205,10 +197,7 @@ export function LiveProjectionCard({ payments, clients }: LiveProjectionCardProp
             </button>
           </div>
         </div>
-        <Progress
-          value={Math.min(stats.percentualMeta, 100)}
-          className="h-2.5 bg-muted/30"
-        />
+        <Progress value={Math.min(stats.percentualMeta, 100)} className="h-2.5 bg-muted/30" />
         {editingMeta && (
           <div className="flex items-center gap-2 mt-2">
             <span className="text-[11px] text-muted-foreground">Meta R$</span>
