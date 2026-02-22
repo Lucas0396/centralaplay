@@ -7,6 +7,7 @@ import { StatsCard } from "@/components/StatsCard";
 import { ExpirationDashboard } from "@/components/ExpirationSection";
 import { RevenueCards } from "@/components/RevenueCards";
 import { ReceivedRevenueCards } from "@/components/ReceivedRevenueCards";
+import { RenewedClientsCard } from "@/components/RenewedClientsCard";
 import { Client, getClientStatus, getRenewalPriority } from "@/types/client";
 import { RevenueTrend } from "@/components/RevenueTrend";
 import { Plus, Search, Tv2, Filter, LogOut, Loader2, BarChart3 } from "lucide-react";
@@ -153,6 +154,9 @@ const Index = () => {
                 <RevenueTrend payments={payments} />
               </div>
               <ReceivedRevenueCards payments={payments} />
+              <div className="mt-3">
+                <RenewedClientsCard payments={payments} />
+              </div>
             </div>
           </div>
         )}
@@ -250,6 +254,7 @@ const Index = () => {
           client={editingClient}
           onSave={handleSave}
           onClose={handleClose}
+          onRenew={handleRenew}
         />
       )}
     </div>

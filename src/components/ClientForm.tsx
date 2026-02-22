@@ -1,11 +1,17 @@
 import { useState, useEffect } from "react";
-import { Client, ClientPlan, ClientPainel, calcularVencimento, PLANS_BY_PAINEL, PLAN_CONFIGS, getPlanConfig } from "@/types/client";
-import { X, Save, User, Phone, Tv, Calendar, FileText, LayoutGrid, Clock, Link, DollarSign, Monitor } from "lucide-react";
+import { Client, ClientPlan, ClientPainel, calcularVencimento, PLANS_BY_PAINEL, PLAN_CONFIGS, getPlanConfig, getClientStatus } from "@/types/client";
+import { X, Save, User, Phone, Tv, Calendar, FileText, LayoutGrid, Clock, Link, DollarSign, Monitor, RefreshCw, CheckCircle2 } from "lucide-react";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel,
+  AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
+  AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 interface ClientFormProps {
   client?: Client | null;
   onSave: (data: Omit<Client, "id" | "createdAt">) => void;
   onClose: () => void;
+  onRenew?: (id: string) => Promise<void>;
 }
 
 const paineis: ClientPainel[] = ["UNITV", "LIVE"];
@@ -31,9 +37,21 @@ const defaultForm = {
   dataPagamento: null as string | null,
 };
 
-export function ClientForm({ client, onSave, onClose }: ClientFormProps) {
+export function ClientForm({ client, onSave, onClose, onRenew }: ClientFormProps) {
   const [form, setForm] = useState(defaultForm);
   const [errors, setErrors] = useState<Partial<Record<keyof typeof defaultForm, string>>>({});
+  const [renewing, setRenewing] = useState(false);
+  const [renewed, setRenewed] = useState(false);
+
+  const canRenew = client && onRenew && ["expiring", "expired"].includes(getClientStatus(client.expirationDate));
+
+  const handleRenew = async () => {
+    if (!client || !onRenew) return;
+    setRenewing(true);
+    await onRenew(client.id);
+    setRenewed(true);
+    setTimeout(() => { setRenewing(false); setRenewed(false); onClose(); }, 2000);
+  };
 
   useEffect(() => {
     if (client) {
@@ -231,6 +249,48 @@ export function ClientForm({ client, onSave, onClose }: ClientFormProps) {
           <Field label="Observações" icon={<FileText className="w-4 h-4" />}>
             <textarea value={form.notes} onChange={(e) => set("notes", e.target.value)} placeholder="Anotações sobre o cliente..." rows={2} className="form-input resize-none" />
           </Field>
+
+          {canRenew && (
+            <div className="p-4 rounded-lg border border-emerald-400/30 bg-emerald-400/5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-semibold text-foreground">Renovar este cliente?</p>
+                  <p className="text-xs text-muted-foreground">
+                    Plano: {client.plan} • Valor: R$ {client.valorPlano.toFixed(2)} • {client.duracaoDias} dias
+                  </p>
+                </div>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <button
+                      type="button"
+                      disabled={renewing}
+                      className="flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-500 text-white font-semibold text-sm hover:bg-emerald-600 transition-colors disabled:opacity-50"
+                    >
+                      {renewed ? (
+                        <CheckCircle2 className="w-4 h-4 animate-bounce" />
+                      ) : (
+                        <RefreshCw className={`w-4 h-4 ${renewing ? "animate-spin" : ""}`} />
+                      )}
+                      {renewed ? "Renovado! ✅" : "Renovou ✅"}
+                    </button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Confirmar renovação</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Confirmar renovação de <strong>{client.name}</strong>?<br />
+                        Plano: {client.plan} • Valor: R$ {client.valorPlano.toFixed(2)}
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                      <AlertDialogAction onClick={handleRenew}>Confirmar</AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
+            </div>
+          )}
 
           <div className="flex gap-3 pt-2">
             <button type="button" onClick={onClose} className="flex-1 py-2.5 px-4 rounded-lg border border-border text-muted-foreground hover:text-foreground hover:bg-muted/30 transition-colors text-sm font-medium">
