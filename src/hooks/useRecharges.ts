@@ -94,16 +94,16 @@ export function useRecharges() {
   }, [user, fetchRecharges]);
 
   const closeRecharge = useCallback(
-    async (id: string, vendas: number, diasParaFechar: number) => {
+    async (id: string, vendas: number, diasParaFechar: number, receita: number, investimento: number, lucro: number) => {
       const { error } = await (supabase as any)
         .from("unitv_recharges")
         .update({
           ciclo_fechado: true,
           vendas_no_ciclo: vendas,
           data_fechamento: new Date().toISOString().split("T")[0],
-          lucro: 230,
-          investimento: 120,
-          receita: 350,
+          lucro,
+          investimento,
+          receita,
           dias_para_fechar: diasParaFechar,
         })
         .eq("id", id);

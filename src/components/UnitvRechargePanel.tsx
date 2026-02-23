@@ -1,6 +1,7 @@
-import { useMemo } from "react";
+import { useMemo, useEffect, useRef } from "react";
 import { Recharge } from "@/hooks/useRecharges";
 import { Payment } from "@/hooks/usePayments";
+import { PLAN_CONFIGS } from "@/types/client";
 import { AnimatedValue } from "@/components/AnimatedValue";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel,
@@ -8,22 +9,31 @@ import {
   AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Battery, Repeat, TrendingUp, Timer, DollarSign, PlusCircle, Zap } from "lucide-react";
+import { toast } from "sonner";
 
 interface Props {
   recharges: Recharge[];
   payments: Payment[];
   onAddRecharge: () => void;
+  onCloseRecharge: (id: string, vendas: number, diasParaFechar: number, receita: number, investimento: number, lucro: number) => Promise<void>;
 }
 
 const CREDITOS_POR_CICLO = 10;
-const LUCRO_POR_CICLO = 230;
 const INVESTIMENTO_POR_CICLO = 120;
-const RECEITA_POR_CICLO = 350;
 
-export function UnitvRechargePanel({ recharges, payments, onAddRecharge }: Props) {
+/** Get number of credits (months) consumed by a payment based on its plan */
+function getCreditosFromPlano(plano: string | null): number {
+  if (!plano) return 1;
+  const config = PLAN_CONFIGS.UNITV.find((p) => p.nome === plano);
+  if (!config) return 1;
+  return Math.max(1, Math.round(config.duracaoDias / 31));
+}
+
+export function UnitvRechargePanel({ recharges, payments, onAddRecharge, onCloseRecharge }: Props) {
   const today = new Date();
   const currentMonth = today.getMonth() + 1;
   const currentYear = today.getFullYear();
+  const closingRef = useRef<string | null>(null);
 
   const stats = useMemo(() => {
     const ciclosFechadosMes = recharges.filter(
@@ -33,21 +43,36 @@ export function UnitvRechargePanel({ recharges, payments, onAddRecharge }: Props
     // Find last open recharge (current cycle)
     const cicloAtual = recharges.find((r) => !r.cicloFechado);
 
-    // Count UnitTV sales since last recharge
-    let vendasDesdeRecarga = 0;
+    // Count credits consumed since last recharge (NOT by month, but by recharge date)
+    let creditosConsumidos = 0;
+    let receitaCicloAtual = 0;
+    let vendasCount = 0;
+    let diasDesdeRecarga = 0;
+
     if (cicloAtual) {
-      vendasDesdeRecarga = payments.filter((p) => {
+      const recargaDate = new Date(cicloAtual.dataRecarga + "T00:00:00");
+
+      const vendasDoCiclo = payments.filter((p) => {
         const d = new Date(p.dataPagamento);
         return (
-          d >= new Date(cicloAtual.dataRecarga) &&
+          d >= recargaDate &&
           (p.painel?.toUpperCase() ?? "UNITV") === "UNITV"
         );
-      }).length;
-    }
+      });
 
-    const diasDesdeRecarga = cicloAtual
-      ? Math.floor((today.getTime() - new Date(cicloAtual.dataRecarga).getTime()) / (1000 * 60 * 60 * 24))
-      : 0;
+      vendasCount = vendasDoCiclo.length;
+      creditosConsumidos = vendasDoCiclo.reduce(
+        (sum, p) => sum + getCreditosFromPlano(p.plano),
+        0
+      );
+      receitaCicloAtual = vendasDoCiclo.reduce(
+        (sum, p) => sum + p.valorPago,
+        0
+      );
+      diasDesdeRecarga = Math.floor(
+        (today.getTime() - recargaDate.getTime()) / (1000 * 60 * 60 * 24)
+      );
+    }
 
     const lucroTotal = ciclosFechadosMes.reduce((s, r) => s + r.lucro, 0);
     const investimentoTotal = ciclosFechadosMes.reduce((s, r) => s + r.investimento, 0);
@@ -61,7 +86,9 @@ export function UnitvRechargePanel({ recharges, payments, onAddRecharge }: Props
 
     return {
       cicloAtual,
-      vendasDesdeRecarga,
+      creditosConsumidos,
+      receitaCicloAtual,
+      vendasCount,
       diasDesdeRecarga,
       ciclosFechados: ciclosFechadosMes.length,
       lucroTotal,
@@ -70,6 +97,29 @@ export function UnitvRechargePanel({ recharges, payments, onAddRecharge }: Props
       mediaDias,
     };
   }, [recharges, payments, currentMonth, currentYear]);
+
+  // Auto-close cycle when credits reach threshold
+  useEffect(() => {
+    if (
+      stats.cicloAtual &&
+      stats.creditosConsumidos >= CREDITOS_POR_CICLO &&
+      closingRef.current !== stats.cicloAtual.id
+    ) {
+      closingRef.current = stats.cicloAtual.id;
+      const lucro = stats.receitaCicloAtual - INVESTIMENTO_POR_CICLO;
+      onCloseRecharge(
+        stats.cicloAtual.id,
+        stats.creditosConsumidos,
+        stats.diasDesdeRecarga,
+        stats.receitaCicloAtual,
+        INVESTIMENTO_POR_CICLO,
+        lucro
+      ).then(() => {
+        toast.success(`Ciclo fechado automaticamente! Lucro: R$ ${lucro.toFixed(0)}`);
+        closingRef.current = null;
+      });
+    }
+  }, [stats.cicloAtual, stats.creditosConsumidos, stats.receitaCicloAtual, stats.diasDesdeRecarga, onCloseRecharge]);
 
   return (
     <div className="card-gradient border border-border rounded-xl overflow-hidden animate-fade-in">
@@ -80,7 +130,7 @@ export function UnitvRechargePanel({ recharges, payments, onAddRecharge }: Props
           </div>
           <div>
             <h3 className="text-sm font-bold text-foreground uppercase tracking-widest">⚡ Controle de Ciclo — UnitTV</h3>
-            <p className="text-muted-foreground text-[10px]">Baseado em recargas de créditos</p>
+            <p className="text-muted-foreground text-[10px]">Créditos por plano: Básico=1, Família=3, Gold=6, VIP=12 · Investimento: R$ {INVESTIMENTO_POR_CICLO}/ciclo</p>
           </div>
         </div>
         <AlertDialog>
@@ -94,7 +144,7 @@ export function UnitvRechargePanel({ recharges, payments, onAddRecharge }: Props
             <AlertDialogHeader>
               <AlertDialogTitle>Registrar Recarga de Créditos</AlertDialogTitle>
               <AlertDialogDescription>
-                Isso iniciará um novo ciclo com 10 créditos. As vendas serão contadas a partir de hoje.
+                Isso iniciará um novo ciclo com {CREDITOS_POR_CICLO} créditos. As vendas serão contadas a partir de hoje.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -106,24 +156,26 @@ export function UnitvRechargePanel({ recharges, payments, onAddRecharge }: Props
       </div>
 
       <div className="p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-        {/* Current cycle progress */}
+        {/* Current cycle progress - credits based */}
         <div className="bg-violet-400/5 border border-violet-400/20 rounded-lg p-4 flex flex-col gap-1 col-span-2 sm:col-span-1">
           <div className="flex items-center gap-2 text-violet-400 text-[11px] uppercase tracking-wider font-medium">
             <Battery className="w-3.5 h-3.5" />
             Ciclo atual
           </div>
           <p className="text-2xl font-bold text-foreground">
-            {stats.cicloAtual ? `${stats.vendasDesdeRecarga}/${CREDITOS_POR_CICLO}` : "—"}
+            {stats.cicloAtual ? `${stats.creditosConsumidos}/${CREDITOS_POR_CICLO}` : "—"}
           </p>
           {stats.cicloAtual && (
             <>
               <div className="w-full bg-muted/30 rounded-full h-2 mt-1">
                 <div
                   className="bg-violet-400 h-2 rounded-full transition-all duration-500"
-                  style={{ width: `${Math.min((stats.vendasDesdeRecarga / CREDITOS_POR_CICLO) * 100, 100)}%` }}
+                  style={{ width: `${Math.min((stats.creditosConsumidos / CREDITOS_POR_CICLO) * 100, 100)}%` }}
                 />
               </div>
-              <p className="text-[10px] text-muted-foreground">{stats.diasDesdeRecarga} dias desde recarga</p>
+              <p className="text-[10px] text-muted-foreground">
+                {stats.diasDesdeRecarga} dias · {stats.vendasCount} venda{stats.vendasCount !== 1 ? "s" : ""} · Receita: R$ {stats.receitaCicloAtual.toFixed(0)}
+              </p>
             </>
           )}
           {!stats.cicloAtual && (
@@ -148,7 +200,7 @@ export function UnitvRechargePanel({ recharges, payments, onAddRecharge }: Props
           <p className="text-2xl font-bold text-emerald-400">
             <AnimatedValue value={stats.lucroTotal} />
           </p>
-          <p className="text-[10px] text-muted-foreground">Invest: R$ {stats.investimentoTotal}</p>
+          <p className="text-[10px] text-muted-foreground">Invest: R$ {stats.investimentoTotal} · Receita: R$ {stats.receitaTotal}</p>
         </div>
 
         <div className="bg-muted/20 border border-border rounded-lg p-4 flex flex-col gap-1">
