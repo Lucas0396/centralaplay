@@ -3,6 +3,7 @@ import { Recharge } from "@/hooks/useRecharges";
 import { Payment } from "@/hooks/usePayments";
 import { PLAN_CONFIGS } from "@/types/client";
 import { AnimatedValue } from "@/components/AnimatedValue";
+import { ExplainableCard } from "@/components/ExplainableCard";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel,
   AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
@@ -98,7 +99,7 @@ export function UnitvRechargePanel({ recharges, payments, onAddRecharge, onClose
     };
   }, [recharges, payments, currentMonth, currentYear]);
 
-  // Auto-close cycle when credits reach threshold
+  // Auto-close cycle when credits reach threshold and auto-open new one
   useEffect(() => {
     if (
       stats.cicloAtual &&
@@ -117,9 +118,11 @@ export function UnitvRechargePanel({ recharges, payments, onAddRecharge, onClose
       ).then(() => {
         toast.success(`Ciclo fechado automaticamente! Lucro: R$ ${lucro.toFixed(0)}`);
         closingRef.current = null;
+        // Auto-open new cycle
+        onAddRecharge();
       });
     }
-  }, [stats.cicloAtual, stats.creditosConsumidos, stats.receitaCicloAtual, stats.diasDesdeRecarga, onCloseRecharge]);
+  }, [stats.cicloAtual, stats.creditosConsumidos, stats.receitaCicloAtual, stats.diasDesdeRecarga, onCloseRecharge, onAddRecharge]);
 
   return (
     <div className="card-gradient border border-border rounded-xl overflow-hidden animate-fade-in">
@@ -157,7 +160,10 @@ export function UnitvRechargePanel({ recharges, payments, onAddRecharge, onClose
 
       <div className="p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
         {/* Current cycle progress - credits based */}
-        <div className="bg-violet-400/5 border border-violet-400/20 rounded-lg p-4 flex flex-col gap-1 col-span-2 sm:col-span-1">
+        <ExplainableCard
+          explanation="Mostra quantos créditos foram consumidos no ciclo atual. Cada plano consome créditos proporcionais (Básico=1, Família=3, Gold=6, VIP=12)."
+          className="bg-violet-400/5 border border-violet-400/20 rounded-lg p-4 flex flex-col gap-1 col-span-2 sm:col-span-1"
+        >
           <div className="flex items-center gap-2 text-violet-400 text-[11px] uppercase tracking-wider font-medium">
             <Battery className="w-3.5 h-3.5" />
             Ciclo atual
@@ -181,18 +187,24 @@ export function UnitvRechargePanel({ recharges, payments, onAddRecharge, onClose
           {!stats.cicloAtual && (
             <p className="text-[10px] text-muted-foreground">Registre uma recarga para iniciar</p>
           )}
-        </div>
+        </ExplainableCard>
 
-        <div className="bg-muted/20 border border-border rounded-lg p-4 flex flex-col gap-1">
+        <ExplainableCard
+          explanation="Quantidade de ciclos que foram completados (10 créditos cada) neste mês."
+          className="bg-muted/20 border border-border rounded-lg p-4 flex flex-col gap-1"
+        >
           <div className="flex items-center gap-2 text-muted-foreground text-[11px] uppercase tracking-wider font-medium">
             <Repeat className="w-3.5 h-3.5" />
             Ciclos fechados
           </div>
           <p className="text-2xl font-bold text-foreground">{stats.ciclosFechados}</p>
           <p className="text-[10px] text-muted-foreground">neste mês</p>
-        </div>
+        </ExplainableCard>
 
-        <div className="bg-emerald-400/5 border border-emerald-400/20 rounded-lg p-4 flex flex-col gap-1">
+        <ExplainableCard
+          explanation="Lucro = receita real das vendas do ciclo − R$ 120 de investimento por ciclo. Varia conforme os planos vendidos."
+          className="bg-emerald-400/5 border border-emerald-400/20 rounded-lg p-4 flex flex-col gap-1"
+        >
           <div className="flex items-center gap-2 text-emerald-400 text-[11px] uppercase tracking-wider font-medium">
             <DollarSign className="w-3.5 h-3.5" />
             Lucro total
@@ -201,9 +213,12 @@ export function UnitvRechargePanel({ recharges, payments, onAddRecharge, onClose
             <AnimatedValue value={stats.lucroTotal} />
           </p>
           <p className="text-[10px] text-muted-foreground">Invest: R$ {stats.investimentoTotal} · Receita: R$ {stats.receitaTotal}</p>
-        </div>
+        </ExplainableCard>
 
-        <div className="bg-muted/20 border border-border rounded-lg p-4 flex flex-col gap-1">
+        <ExplainableCard
+          explanation="Soma de toda a receita dos ciclos fechados neste mês, com a média de dias que cada ciclo levou para completar."
+          className="bg-muted/20 border border-border rounded-lg p-4 flex flex-col gap-1"
+        >
           <div className="flex items-center gap-2 text-muted-foreground text-[11px] uppercase tracking-wider font-medium">
             <TrendingUp className="w-3.5 h-3.5" />
             Receita total
@@ -221,7 +236,7 @@ export function UnitvRechargePanel({ recharges, payments, onAddRecharge, onClose
               "Aguardando dados"
             )}
           </p>
-        </div>
+        </ExplainableCard>
       </div>
     </div>
   );
