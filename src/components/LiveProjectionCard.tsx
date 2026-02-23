@@ -44,16 +44,19 @@ export function LiveProjectionCard({ payments, clients }: LiveProjectionCardProp
     });
     const clientesQuePagaram = livePagamentosMes.length;
 
-    const receitaPrevista = liveClients.reduce(
+    // Receita mensal potencial = soma do lucro líquido de todos os clientes ativos
+    const receitaMensalPotencial = liveClients.reduce(
       (sum, c) => sum + Math.max(0, (c.valorPlano || 0) - CUSTO_POR_CLIENTE), 0
     );
     const receitaRecebida = livePagamentosMes.reduce(
       (sum, p) => sum + Math.max(0, p.valorPago - CUSTO_POR_CLIENTE), 0
     );
-    const receitaPendente = Math.max(0, receitaPrevista - receitaRecebida);
+    const receitaPendente = Math.max(0, receitaMensalPotencial - receitaRecebida);
 
-    const percentualMeta = metaMensal > 0 ? (receitaRecebida / metaMensal) * 100 : 0;
-    const projecaoAnual = receitaPrevista * 12;
+    // Meta baseada na receita potencial dinâmica, não na recebida
+    const percentualMeta = metaMensal > 0 ? (receitaMensalPotencial / metaMensal) * 100 : 0;
+    // Projeção anual = capacidade real atual × 12
+    const projecaoAnual = receitaMensalPotencial * 12;
 
     const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
     const daysRemaining = daysInMonth - today.getDate();
@@ -76,7 +79,7 @@ export function LiveProjectionCard({ payments, clients }: LiveProjectionCardProp
     const diferencaReceita = receitaRecebida - receitaMesAnterior;
 
     return {
-      totalClientesAtivos, clientesQuePagaram, receitaPrevista, receitaRecebida,
+      totalClientesAtivos, clientesQuePagaram, receitaMensalPotencial, receitaRecebida,
       receitaPendente, percentualMeta, projecaoAnual, daysRemaining, riscoMeta,
       crescimento, diferencaReceita, receitaMesAnterior,
     };
@@ -103,15 +106,15 @@ export function LiveProjectionCard({ payments, clients }: LiveProjectionCardProp
 
       <div className="p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         <ExplainableCard
-          explanation="Valor estimado se todos os clientes ativos pagarem neste mês."
+          explanation={`Receita potencial = ${stats.totalClientesAtivos} clientes × R$ ${CUSTO_POR_CLIENTE > 0 ? `(plano - ${CUSTO_POR_CLIENTE})` : 'plano'}. Atualiza ao ativar/cancelar clientes.`}
           className="bg-blue-400/5 border border-blue-400/20 rounded-lg p-4 flex flex-col gap-1"
         >
           <div className="flex items-center gap-2 text-blue-400 text-[11px] uppercase tracking-wider font-medium">
             <Calendar className="w-3.5 h-3.5" />
-            Prevista mês
+            Potencial mês
           </div>
           <p className="text-2xl font-bold text-blue-400">
-            <AnimatedValue value={stats.receitaPrevista} />
+            <AnimatedValue value={stats.receitaMensalPotencial} />
           </p>
           <p className="text-[10px] text-muted-foreground">{stats.totalClientesAtivos} clientes ativos</p>
         </ExplainableCard>
@@ -145,7 +148,7 @@ export function LiveProjectionCard({ payments, clients }: LiveProjectionCardProp
         </ExplainableCard>
 
         <ExplainableCard
-          explanation="Meta definida por você para faturamento mensal. A barra mostra quanto já foi atingido."
+          explanation="Percentual = receita potencial atual ÷ meta definida. Reflete a capacidade real dos clientes ativos, não apenas o valor já recebido."
           className="bg-muted/20 border border-border rounded-lg p-4 flex flex-col gap-1"
         >
           <div className="flex items-center gap-2 text-muted-foreground text-[11px] uppercase tracking-wider font-medium">
@@ -159,7 +162,7 @@ export function LiveProjectionCard({ payments, clients }: LiveProjectionCardProp
         </ExplainableCard>
 
         <ExplainableCard
-          explanation="Estimativa anual baseada na receita mensal atual."
+          explanation="Projeção = receita potencial mensal × 12. Baseada na capacidade real dos clientes ativos agora, não no que já foi pago."
           className="bg-violet-400/5 border border-violet-400/20 rounded-lg p-4 flex flex-col gap-1"
         >
           <div className="flex items-center gap-2 text-violet-400 text-[11px] uppercase tracking-wider font-medium">
@@ -169,7 +172,7 @@ export function LiveProjectionCard({ payments, clients }: LiveProjectionCardProp
           <p className="text-2xl font-bold text-violet-400">
             <AnimatedValue value={stats.projecaoAnual} />
           </p>
-          <p className="text-[10px] text-muted-foreground">receita prevista × 12</p>
+          <p className="text-[10px] text-muted-foreground">potencial mensal × 12</p>
         </ExplainableCard>
       </div>
 
