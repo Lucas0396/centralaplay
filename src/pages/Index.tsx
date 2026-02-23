@@ -26,7 +26,7 @@ const Index = () => {
   const navigate = useNavigate();
   const { clients, loading, addClient, updateClient, deleteClient, renewClient } = useClients();
   const { payments, refetchPayments } = usePayments();
-  const { recharges, addRecharge } = useRecharges();
+  const { recharges, addRecharge, closeRecharge } = useRecharges();
   const { user, signOut } = useAuth();
   const [showForm, setShowForm] = useState(false);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
@@ -186,7 +186,7 @@ const Index = () => {
             </div>
             <div className="space-y-3">
               <UnitvProjectionCard payments={payments} />
-              <UnitvRechargePanel recharges={recharges} payments={payments} onAddRecharge={addRecharge} />
+              <UnitvRechargePanel recharges={recharges} payments={payments} onAddRecharge={addRecharge} onCloseRecharge={closeRecharge} />
             </div>
             <div className="space-y-3">
               <LiveProjectionCard payments={payments} clients={clients} />
