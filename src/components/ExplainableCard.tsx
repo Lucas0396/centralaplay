@@ -18,7 +18,7 @@ export function ExplainableCard({ children, explanation, className = "" }: Expla
       {children}
       <div
         className={`overflow-hidden transition-all duration-300 ease-in-out ${
-          open ? "max-h-24 opacity-100 mt-2" : "max-h-0 opacity-0"
+          open ? "max-h-40 opacity-100 mt-2" : "max-h-0 opacity-0"
         }`}
       >
         <div className="flex items-start gap-1.5 text-[10px] text-muted-foreground leading-relaxed border-t border-border/50 pt-2">
