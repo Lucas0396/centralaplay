@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Payment } from "@/hooks/usePayments";
 import { AnimatedValue } from "@/components/AnimatedValue";
 import { ExplainableCard } from "@/components/ExplainableCard";
-import { Rocket, TrendingUp, Target, Timer, Repeat, ShoppingCart } from "lucide-react";
+import { Rocket, TrendingUp, Target, Repeat, ShoppingCart } from "lucide-react";
 
 interface UnitvProjectionCardProps {
   payments: Payment[];
@@ -39,21 +39,7 @@ export function UnitvProjectionCard({ payments }: UnitvProjectionCardProps) {
       );
     });
 
-    // 90-day historical average for smart cycle time
-    const ninetyDaysAgo = new Date(today);
-    ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
-    const vendasUltimos90Dias = payments.filter((p) => {
-      const d = new Date(p.dataPagamento);
-      return d >= ninetyDaysAgo && d <= today && (p.painel?.toUpperCase() ?? "UNITV") === "UNITV";
-    }).length;
-
-    const mediaVendasDia = vendasUltimos90Dias / 90;
     const vendasRealizadas = unitvMes.length;
-    const creditosFaltantes = CREDITOS_POR_CICLO - (vendasRealizadas % CREDITOS_POR_CICLO);
-    const diasEstimadosProximoCiclo =
-      vendasUltimos90Dias >= 5 && mediaVendasDia > 0
-        ? Math.ceil(creditosFaltantes / mediaVendasDia)
-        : null;
 
     const vendasMesAnterior = unitvMesAnterior.length;
     const ciclosConcluidos = Math.floor(vendasRealizadas / CREDITOS_POR_CICLO);
@@ -64,11 +50,9 @@ export function UnitvProjectionCard({ payments }: UnitvProjectionCardProps) {
     const projecaoAnual = lucroMensal * 12;
 
     const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
-    const dayOfMonth = today.getDate();
-    const daysRemaining = daysInMonth - dayOfMonth;
+    const daysRemaining = daysInMonth - today.getDate();
 
-    const ciclosEstimadosRestantes =
-      mediaVendasDia > 0 ? Math.floor((daysRemaining * mediaVendasDia) / CREDITOS_POR_CICLO) : 0;
+    const ciclosEstimadosRestantes = 0;
     const ciclosTotalEstimado = ciclosConcluidos + ciclosEstimadosRestantes;
 
     const escalando = ciclosConcluidos > 5;
@@ -85,11 +69,8 @@ export function UnitvProjectionCard({ payments }: UnitvProjectionCardProps) {
       lucroMensal,
       lucroMedioPorCiclo,
       projecaoAnual,
-      diasEstimadosProximoCiclo,
-      ciclosEstimadosRestantes,
       ciclosTotalEstimado,
       escalando,
-      daysRemaining,
       crescimento,
       diferencaLucro,
       vendasMesAnterior,
@@ -147,27 +128,6 @@ export function UnitvProjectionCard({ payments }: UnitvProjectionCardProps) {
           <p className="text-[10px] text-muted-foreground">Média R$ {stats.lucroMedioPorCiclo.toFixed(0)}/ciclo</p>
         </ExplainableCard>
 
-        <ExplainableCard
-          explanation={
-            stats.diasEstimadosProximoCiclo !== null
-              ? `Baseado na média de vendas dos últimos 90 dias, estima-se ${stats.diasEstimadosProximoCiclo} dia(s) para fechar o próximo ciclo.`
-              : "Aguardando dados suficientes para estimativa inteligente."
-          }
-          className="bg-muted/20 border border-border rounded-lg p-4 flex flex-col gap-1"
-        >
-          <div className="flex items-center gap-2 text-muted-foreground text-[11px] uppercase tracking-wider font-medium">
-            <Timer className="w-3.5 h-3.5" />
-            Tempo p/ ciclo
-          </div>
-          <p className="text-2xl font-bold text-foreground">
-            {stats.diasEstimadosProximoCiclo !== null ? `${stats.diasEstimadosProximoCiclo}d` : "—"}
-          </p>
-          <p className="text-[10px] text-muted-foreground">
-            {stats.diasEstimadosProximoCiclo !== null
-              ? `${stats.daysRemaining} dias restantes`
-              : "Dados insuficientes"}
-          </p>
-        </ExplainableCard>
 
         <ExplainableCard
           explanation="Estimativa de quanto você pode lucrar no ano mantendo o ritmo atual de ciclos."
@@ -185,7 +145,7 @@ export function UnitvProjectionCard({ payments }: UnitvProjectionCardProps) {
       </div>
 
       <div className="px-4 pb-4 flex flex-wrap items-center gap-3">
-        {stats.ciclosEstimadosRestantes > 0 && (
+        {stats.ciclosTotalEstimado > stats.ciclosConcluidos && (
           <div className="text-xs text-muted-foreground bg-muted/20 border border-border rounded-lg px-3 py-2">
             📊 Estimativa: <span className="text-foreground font-semibold">{stats.ciclosTotalEstimado} ciclos</span> · Lucro: <span className="text-emerald-400 font-semibold">R$ {(stats.ciclosTotalEstimado * LUCRO_POR_CICLO).toFixed(0)}</span>
           </div>
