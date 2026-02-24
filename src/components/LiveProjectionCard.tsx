@@ -6,7 +6,7 @@ import { ExplainableCard } from "@/components/ExplainableCard";
 import { Progress } from "@/components/ui/progress";
 import {
   TrendingUp, TrendingDown, Target, Wallet, AlertTriangle,
-  CheckCircle2, BarChart3, Calendar, Settings2,
+  CheckCircle2, BarChart3, Calendar, Settings2, Users,
 } from "lucide-react";
 
 interface LiveProjectionCardProps {
@@ -24,6 +24,13 @@ export function LiveProjectionCard({ payments, clients }: LiveProjectionCardProp
   const [editingMeta, setEditingMeta] = useState(false);
   const [metaInput, setMetaInput] = useState(String(metaMensal));
 
+  const [totalClientesManual, setTotalClientesManual] = useState<number>(() => {
+    const saved = localStorage.getItem("live21_total_clientes_ativos");
+    return saved ? Number(saved) : 0;
+  });
+  const [editingClientes, setEditingClientes] = useState(false);
+  const [clientesInput, setClientesInput] = useState(String(totalClientesManual));
+
   const today = new Date();
   const currentMonth = today.getMonth();
   const currentYear = today.getFullYear();
@@ -32,7 +39,9 @@ export function LiveProjectionCard({ payments, clients }: LiveProjectionCardProp
     const liveClients = clients.filter(
       (c) => c.painel === "LIVE" && getClientStatus(c.expirationDate) !== "expired"
     );
-    const totalClientesAtivos = liveClients.length;
+    const clientesCadastrados = liveClients.length;
+    // Use manual count if set (> 0), otherwise fall back to registered clients
+    const totalClientesAtivos = totalClientesManual > 0 ? totalClientesManual : clientesCadastrados;
 
     const livePagamentosMes = payments.filter((p) => {
       const d = new Date(p.dataPagamento);
@@ -44,10 +53,13 @@ export function LiveProjectionCard({ payments, clients }: LiveProjectionCardProp
     });
     const clientesQuePagaram = livePagamentosMes.length;
 
-    // Receita mensal potencial = soma do lucro líquido de todos os clientes ativos
-    const receitaMensalPotencial = liveClients.reduce(
-      (sum, c) => sum + Math.max(0, (c.valorPlano || 0) - CUSTO_POR_CLIENTE), 0
-    );
+    // Average net profit per registered client (to estimate for manual clients too)
+    const avgLucroPerClient = clientesCadastrados > 0
+      ? liveClients.reduce((sum, c) => sum + Math.max(0, (c.valorPlano || 0) - CUSTO_POR_CLIENTE), 0) / clientesCadastrados
+      : 18; // default R$25 - R$7
+
+    // Receita mensal potencial based on total active clients (manual or registered)
+    const receitaMensalPotencial = totalClientesAtivos * avgLucroPerClient;
     const receitaRecebida = livePagamentosMes.reduce(
       (sum, p) => sum + Math.max(0, p.valorPago - CUSTO_POR_CLIENTE), 0
     );
@@ -79,17 +91,24 @@ export function LiveProjectionCard({ payments, clients }: LiveProjectionCardProp
     const diferencaReceita = receitaRecebida - receitaMesAnterior;
 
     return {
-      totalClientesAtivos, clientesQuePagaram, receitaMensalPotencial, receitaRecebida,
+      totalClientesAtivos, clientesCadastrados, clientesQuePagaram, receitaMensalPotencial, receitaRecebida,
       receitaPendente, percentualMeta, projecaoAnual, daysRemaining, riscoMeta,
       crescimento, diferencaReceita, receitaMesAnterior,
     };
-  }, [payments, clients, currentMonth, currentYear, metaMensal]);
+  }, [payments, clients, currentMonth, currentYear, metaMensal, totalClientesManual]);
 
   const handleSaveMeta = () => {
     const val = Math.max(0, Number(metaInput) || 0);
     setMetaMensal(val);
     localStorage.setItem("live21_meta_mensal", String(val));
     setEditingMeta(false);
+  };
+
+  const handleSaveClientes = () => {
+    const val = Math.max(0, Number(clientesInput) || 0);
+    setTotalClientesManual(val);
+    localStorage.setItem("live21_total_clientes_ativos", String(val));
+    setEditingClientes(false);
   };
 
   return (
@@ -100,7 +119,9 @@ export function LiveProjectionCard({ payments, clients }: LiveProjectionCardProp
         </div>
         <div className="flex-1">
           <h3 className="text-sm font-bold text-foreground uppercase tracking-widest">📈 Projeção de Ganhos — Live 21</h3>
-          <p className="text-muted-foreground text-[10px]">Custo por cliente: R$ {CUSTO_POR_CLIENTE} · Valor líquido = valor plano - R$ {CUSTO_POR_CLIENTE}</p>
+          <p className="text-muted-foreground text-[10px]">
+            Custo/cliente: R$ {CUSTO_POR_CLIENTE} · Clientes ativos: {stats.totalClientesAtivos}{totalClientesManual > 0 ? " (manual)" : ` (cadastrados)`}
+          </p>
         </div>
       </div>
 
@@ -116,7 +137,7 @@ export function LiveProjectionCard({ payments, clients }: LiveProjectionCardProp
           <p className="text-2xl font-bold text-blue-400">
             <AnimatedValue value={stats.receitaMensalPotencial} />
           </p>
-          <p className="text-[10px] text-muted-foreground">{stats.totalClientesAtivos} clientes ativos</p>
+          <p className="text-[10px] text-muted-foreground">{stats.totalClientesAtivos} clientes ativos{totalClientesManual > 0 ? " (manual)" : ""}</p>
         </ExplainableCard>
 
         <ExplainableCard
@@ -192,6 +213,13 @@ export function LiveProjectionCard({ payments, clients }: LiveProjectionCardProp
               </span>
             )}
             <button
+              onClick={() => { setClientesInput(String(totalClientesManual)); setEditingClientes(!editingClientes); }}
+              className="p-1 rounded text-muted-foreground hover:text-foreground transition-colors"
+              title="Definir total de clientes ativos"
+            >
+              <Users className="w-3.5 h-3.5" />
+            </button>
+            <button
               onClick={() => { setMetaInput(String(metaMensal)); setEditingMeta(!editingMeta); }}
               className="p-1 rounded text-muted-foreground hover:text-foreground transition-colors"
               title="Configurar meta"
@@ -201,6 +229,25 @@ export function LiveProjectionCard({ payments, clients }: LiveProjectionCardProp
           </div>
         </div>
         <Progress value={Math.min(stats.percentualMeta, 100)} className="h-2.5 bg-muted/30" />
+        {editingClientes && (
+          <div className="flex items-center gap-2 mt-2">
+            <span className="text-[11px] text-muted-foreground">Total clientes ativos</span>
+            <input
+              type="number"
+              value={clientesInput}
+              onChange={(e) => setClientesInput(e.target.value)}
+              className="w-20 px-2 py-1 text-sm bg-muted/30 border border-border rounded text-foreground"
+              min={0}
+            />
+            <button
+              onClick={handleSaveClientes}
+              className="px-3 py-1 text-xs bg-primary text-primary-foreground rounded font-medium hover:opacity-90"
+            >
+              Salvar
+            </button>
+            <span className="text-[10px] text-muted-foreground">(0 = usar cadastrados)</span>
+          </div>
+        )}
         {editingMeta && (
           <div className="flex items-center gap-2 mt-2">
             <span className="text-[11px] text-muted-foreground">Meta R$</span>

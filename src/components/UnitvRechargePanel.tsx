@@ -9,7 +9,7 @@ import {
   AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
   AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Battery, Repeat, TrendingUp, Timer, DollarSign, PlusCircle, Zap } from "lucide-react";
+import { Battery, Repeat, TrendingUp, Timer, DollarSign, PlusCircle, Zap, Clock } from "lucide-react";
 import { toast } from "sonner";
 
 interface Props {
@@ -70,9 +70,20 @@ export function UnitvRechargePanel({ recharges, payments, onAddRecharge, onClose
         (sum, p) => sum + p.valorPago,
         0
       );
-      diasDesdeRecarga = Math.floor(
+      diasDesdeRecarga = Math.max(1, Math.floor(
         (today.getTime() - recargaDate.getTime()) / (1000 * 60 * 60 * 24)
-      );
+      ));
+    }
+
+    // Cycle time estimation based on current cycle speed
+    let tempoEstimado: number | null = null;
+    if (cicloAtual && creditosConsumidos > 0 && diasDesdeRecarga > 0) {
+      const mediaDiaria = creditosConsumidos / diasDesdeRecarga;
+      const restantes = CREDITOS_POR_CICLO - creditosConsumidos;
+      tempoEstimado = restantes > 0 ? Math.round(restantes / mediaDiaria) : 0;
+    } else if (cicloAtual && creditosConsumidos === 0 && diasDesdeRecarga < 2) {
+      // Less than 2 days of data, use default 1.5 credits/day
+      tempoEstimado = Math.round(CREDITOS_POR_CICLO / 1.5);
     }
 
     const lucroTotal = ciclosFechadosMes.reduce((s, r) => s + r.lucro, 0);
@@ -96,6 +107,7 @@ export function UnitvRechargePanel({ recharges, payments, onAddRecharge, onClose
       investimentoTotal,
       receitaTotal,
       mediaDias,
+      tempoEstimado,
     };
   }, [recharges, payments, currentMonth, currentYear]);
 
@@ -158,7 +170,7 @@ export function UnitvRechargePanel({ recharges, payments, onAddRecharge, onClose
         </AlertDialog>
       </div>
 
-      <div className="p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+      <div className="p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {/* Current cycle progress - credits based */}
         <ExplainableCard
           explanation="Mostra quantos créditos foram consumidos no ciclo atual. Cada plano consome créditos proporcionais (Básico=1, Família=3, Gold=6, VIP=12)."
@@ -235,6 +247,26 @@ export function UnitvRechargePanel({ recharges, payments, onAddRecharge, onClose
             ) : (
               "Aguardando dados"
             )}
+          </p>
+        </ExplainableCard>
+
+        <ExplainableCard
+          explanation="Estimativa baseada na velocidade real do ciclo atual. Calcula créditos por dia e projeta quantos dias faltam para completar 10 créditos."
+          className="bg-cyan-400/5 border border-cyan-400/20 rounded-lg p-4 flex flex-col gap-1"
+        >
+          <div className="flex items-center gap-2 text-cyan-400 text-[11px] uppercase tracking-wider font-medium">
+            <Clock className="w-3.5 h-3.5" />
+            Tempo p/ ciclo
+          </div>
+          <p className="text-2xl font-bold text-foreground">
+            {stats.tempoEstimado !== null ? `${stats.tempoEstimado}d` : "—"}
+          </p>
+          <p className="text-[10px] text-muted-foreground">
+            {stats.tempoEstimado !== null
+              ? stats.creditosConsumidos > 0
+                ? `${(stats.creditosConsumidos / stats.diasDesdeRecarga).toFixed(1)} créd/dia`
+                : "estimativa padrão"
+              : "Aguardando dados"}
           </p>
         </ExplainableCard>
       </div>
