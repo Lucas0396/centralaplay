@@ -1,0 +1,1 @@
+CREATE POLICY "payments_update" ON public.payments FOR UPDATE USING (auth.uid() = user_id);
