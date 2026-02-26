@@ -32,8 +32,9 @@ interface RenewalDetail {
 function buildDetails(payments: Payment[], clientsMap: Map<string, Client>): RenewalDetail[] {
   return payments.map((p) => {
     const dias = getPaymentDuracaoDias(p);
-    const custo = calcularCustoSistema(p.painel, dias);
     const client = clientsMap.get(p.clientId);
+    const devices = client?.devices ?? 1;
+    const custo = calcularCustoSistema(p.painel, dias, devices);
     return {
       id: p.id,
       clientId: p.clientId,

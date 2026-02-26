@@ -34,10 +34,12 @@ export function CaixaLiquidoModal({ payments, clients, onClose }: CaixaLiquidoMo
       const meses = Math.max(1, Math.round(dias / 31));
       const painel = (p.painel?.toUpperCase() ?? "UNITV") as "UNITV" | "LIVE";
       const custoMensal = CUSTO_MENSAL_PAINEL[painel] ?? 12;
-      const custo = calcularCustoSistema(p.painel, dias);
+      const client = clientsMap.get(p.clientId);
+      const devices = client?.devices ?? 1;
+      const custo = calcularCustoSistema(p.painel, dias, devices);
       const lucro = p.valorPago - custo;
-      const clientName = clientsMap.get(p.clientId)?.name ?? "Cliente removido";
-      return { ...p, meses, custoMensal, custo, lucro, painel, dias, clientName };
+      const clientName = client?.name ?? "Cliente removido";
+      return { ...p, meses, custoMensal, custo, lucro, painel, dias, clientName, devices };
     }),
   [pagamentosMes, clientsMap]);
 
@@ -79,7 +81,7 @@ export function CaixaLiquidoModal({ payments, clients, onClose }: CaixaLiquidoMo
             </div>
             <div>
               <span className="text-muted-foreground">Regra Live: </span>
-              <span className="text-foreground font-medium">R$ {CUSTO_MENSAL_PAINEL.LIVE} × meses do plano</span>
+              <span className="text-foreground font-medium">R$ {CUSTO_MENSAL_PAINEL.LIVE} × dispositivos × meses do plano</span>
             </div>
           </div>
         </div>
