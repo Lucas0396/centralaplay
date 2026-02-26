@@ -215,7 +215,7 @@ export function ClientForm({ client, onSave, onClose, onRenew }: ClientFormProps
                 <input type="number" min={0} step={0.01} value={form.valorPlano} onChange={(e) => set("valorPlano", parseFloat(e.target.value) || 0)} className="form-input" />
               </Field>
               <Field label="Dispositivos" icon={<Monitor className="w-4 h-4" />}>
-                <input type="number" min={1} max={10} value={form.devices} onChange={(e) => set("devices", parseInt(e.target.value) || 1)} className="form-input" />
+                <input type="number" min={1} value={form.devices} onChange={(e) => set("devices", parseInt(e.target.value) || 1)} className="form-input" />
               </Field>
             </div>
           </div>
