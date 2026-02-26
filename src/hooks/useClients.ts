@@ -184,6 +184,27 @@ export function useClients() {
         setClients((prev) =>
           prev.map((c) => (c.id === id ? rowToClient(data as Record<string, unknown>) : c))
         );
+
+        // Se o valor do plano foi alterado, atualizar o pagamento mais recente do mês atual
+        if (updates.valorPlano !== undefined) {
+          const now = new Date();
+          const mesAtual = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+          // Buscar pagamento mais recente deste cliente no mês atual
+          const { data: payData } = await (supabase as any)
+            .from("payments")
+            .select("id")
+            .eq("client_id", id)
+            .gte("data_pagamento", `${mesAtual}-01`)
+            .order("data_pagamento", { ascending: false })
+            .limit(1);
+          if (payData && payData.length > 0) {
+            await (supabase as any)
+              .from("payments")
+              .update({ valor_pago: updates.valorPlano })
+              .eq("id", payData[0].id);
+          }
+        }
+
         toast.success("Cliente atualizado com sucesso ✅");
       }
     },
