@@ -30,6 +30,8 @@ function getPaymentDuracaoDias(p: Payment): number {
 export function ReceivedRevenueCards({ payments, clients }: ReceivedRevenueCardsProps) {
   const [showLiquidoModal, setShowLiquidoModal] = useState(false);
 
+  const clientsMap = new Map(clients.map((c) => [c.id, c]));
+
   const today = new Date();
   const todayStr = today.toISOString().split("T")[0];
   const currentMonth = today.getMonth();
@@ -60,7 +62,8 @@ export function ReceivedRevenueCards({ payments, clients }: ReceivedRevenueCards
 
   const custoTotalMes = pagamentosMes.reduce((sum, p) => {
     const dias = getPaymentDuracaoDias(p);
-    return sum + calcularCustoSistema(p.painel, dias);
+    const devices = clientsMap.get(p.clientId)?.devices ?? 1;
+    return sum + calcularCustoSistema(p.painel, dias, devices);
   }, 0);
 
   const caixaLiquido = caixaBruto - custoTotalMes;

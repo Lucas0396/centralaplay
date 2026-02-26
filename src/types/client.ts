@@ -121,13 +121,17 @@ export const CUSTO_MENSAL_PAINEL: Record<ClientPainel, number> = {
 };
 
 /**
- * Calculate system cost for a payment based on panel and plan duration.
- * Converts days to months (31 days = 1 month).
+ * Calculate system cost for a payment based on panel, plan duration, and devices.
+ * LIVE: R$7 × devices × months. UNITV: R$12 × months (devices not applied).
  */
-export function calcularCustoSistema(painel: string | null, duracaoDias: number): number {
+export function calcularCustoSistema(painel: string | null, duracaoDias: number, devices: number = 1): number {
   const p = (painel?.toUpperCase() ?? "UNITV") as ClientPainel;
   const custoMensal = CUSTO_MENSAL_PAINEL[p] ?? 12;
   const meses = Math.max(1, Math.round(duracaoDias / 31));
+  if (p === "LIVE") {
+    const devs = Math.max(1, devices);
+    return custoMensal * devs * meses;
+  }
   return custoMensal * meses;
 }
 
