@@ -133,7 +133,7 @@ export function LiveProjectionCard({ payments, clients }: LiveProjectionCardProp
         </ExplainableCard>
 
         <ExplainableCard
-          explanation={`Projeção anual = R$ ${stats.receitaMensalPotencial.toFixed(0)} potencial mensal × 12 meses = R$ ${stats.projecaoAnual.toFixed(0)}. Baseada na capacidade real dos ${stats.totalClientesAtivos} clientes ativos.`}
+          explanation={`${stats.totalClientesAtivos} clientes → ${stats.totalClientesAtivos} × R$ ${stats.avgLucroPerClient.toFixed(0)} = R$ ${stats.receitaMensalPotencial.toFixed(0)} por mês\nR$ ${stats.receitaMensalPotencial.toFixed(0)} × 12 = R$ ${stats.projecaoAnual.toFixed(0)}`}
           className="bg-violet-400/5 border border-violet-400/20 rounded-lg p-4 flex flex-col gap-1"
         >
           <div className="flex items-center gap-2 text-violet-400 text-[11px] uppercase tracking-wider font-medium">
