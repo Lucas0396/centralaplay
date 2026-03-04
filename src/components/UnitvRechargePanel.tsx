@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import {
   Battery, Repeat, TrendingUp, DollarSign,
-  PlusCircle, Zap, CalendarDays, ChevronDown, ChevronUp,
+  Zap, CalendarDays, ChevronDown, ChevronUp, RefreshCw,
 } from "lucide-react";
 import { toast } from "sonner";
 import { formatDateBR } from "@/types/client";
@@ -52,7 +52,6 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
   const closingRef = useRef(false);
   const [historyOpen, setHistoryOpen] = useState(false);
 
-  // Count UNITV clients registered since last open recharge date
   const stats = useMemo(() => {
     const cicloAtual = recharges.find((r) => !r.cicloFechado);
 
@@ -104,7 +103,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
     }
     if (stats.progressoAtual < CREDITOS_POR_CICLO) {
       toast.warning(
-        `Você ainda não completou ${CREDITOS_POR_CICLO} vendas para fechar o ciclo. (${stats.progressoAtual}/${CREDITOS_POR_CICLO})`,
+        `Você ainda não completou ${CREDITOS_POR_CICLO} vendas para registrar a recarga. (${stats.progressoAtual}/${CREDITOS_POR_CICLO})`,
         { duration: 4000 }
       );
       return;
@@ -121,7 +120,6 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
         LUCRO_POR_CICLO
       );
       toast.success("✅ Ciclo fechado com sucesso!", { duration: 3000 });
-      // Auto-open new cycle
       await onAddRecharge();
     } finally {
       closingRef.current = false;
@@ -141,7 +139,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
   return (
     <div className="card-gradient border border-border rounded-xl overflow-hidden animate-fade-in">
       {/* Header */}
-      <div className="p-4 border-b border-border flex items-center justify-between flex-wrap gap-2">
+      <div className="p-4 border-b border-border flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-lg bg-violet-400/10 border border-violet-400/20 flex items-center justify-center">
             <Zap className="w-5 h-5 text-violet-400" />
@@ -154,37 +152,44 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
           </div>
         </div>
 
-        {/* Action button — closes OR opens cycle */}
+        {/* Action button */}
         {stats.cicloAtual ? (
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <button
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors border ${
-                  isReady
-                    ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20"
-                    : "bg-violet-500/10 border-violet-500/20 text-violet-400 hover:bg-violet-500/20"
-                }`}
+                className={`
+                  relative flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold
+                  transition-all duration-150 cursor-pointer select-none
+                  shadow-md hover:shadow-lg active:scale-95
+                  ${isReady
+                    ? "bg-emerald-500 hover:bg-emerald-400 text-white shadow-emerald-500/30"
+                    : "bg-violet-600 hover:bg-violet-500 text-white shadow-violet-600/30"
+                  }
+                `}
               >
-                <Zap className="w-3.5 h-3.5" />
-                {isReady ? "Fechar Ciclo & Nova Recarga" : `Fechar Ciclo (${stats.progressoAtual}/${CREDITOS_POR_CICLO})`}
+                <RefreshCw className="w-4 h-4" />
+                Registrar Recarga
+                {isReady && (
+                  <span className="absolute -top-1.5 -right-1.5 w-3 h-3 rounded-full bg-emerald-300 animate-ping" />
+                )}
               </button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>
-                  {isReady ? "Fechar ciclo e iniciar novo?" : "Ciclo incompleto"}
+                  {isReady ? "Registrar Recarga e fechar ciclo?" : "Ciclo incompleto"}
                 </AlertDialogTitle>
                 <AlertDialogDescription>
                   {isReady
                     ? `O ciclo será fechado com lucro de R$ ${LUCRO_POR_CICLO}. Um novo ciclo será iniciado automaticamente.`
-                    : `Você tem ${stats.progressoAtual} de ${CREDITOS_POR_CICLO} clientes necessários. Ainda não é possível fechar o ciclo.`}
+                    : `Você tem ${stats.progressoAtual} de ${CREDITOS_POR_CICLO} clientes necessários. Ainda não é possível registrar a recarga.`}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancelar</AlertDialogCancel>
                 {isReady && (
                   <AlertDialogAction onClick={handleCloseRecharge}>
-                    Confirmar Fechamento
+                    Confirmar Recarga
                   </AlertDialogAction>
                 )}
               </AlertDialogFooter>
@@ -193,8 +198,12 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
         ) : (
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-violet-500/10 border border-violet-500/20 text-violet-400 text-xs font-semibold hover:bg-violet-500/20 transition-colors">
-                <PlusCircle className="w-3.5 h-3.5" />
+              <button className="
+                flex items-center gap-2 px-5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500
+                text-white text-sm font-bold shadow-md shadow-violet-600/30
+                hover:shadow-lg transition-all duration-150 active:scale-95 cursor-pointer
+              ">
+                <RefreshCw className="w-4 h-4" />
                 Registrar Recarga
               </button>
             </AlertDialogTrigger>
@@ -218,7 +227,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
       <div className="p-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
         {/* Progress */}
         <ExplainableCard
-          explanation="Quantidade de clientes UnitTV cadastrados desde a última recarga. Ao atingir 10, o botão 'Fechar Ciclo' libera o fechamento manual."
+          explanation="Quantidade de clientes UnitTV cadastrados desde a última recarga. Ao atingir 10, o botão 'Registrar Recarga' libera o fechamento manual."
           className={`border rounded-lg p-4 flex flex-col gap-1 col-span-2 sm:col-span-1 ${
             isReady
               ? "bg-emerald-400/10 border-emerald-400/30"
@@ -242,7 +251,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
               </div>
               <p className="text-[10px] text-muted-foreground">
                 {stats.diasDesdeRecarga} dia{stats.diasDesdeRecarga !== 1 ? "s" : ""} de ciclo
-                {isReady && " · ✅ Pronto para fechar!"}
+                {isReady && " · ✅ Pronto!"}
               </p>
             </>
           )}
@@ -253,12 +262,12 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
 
         {/* Ciclos fechados */}
         <ExplainableCard
-          explanation="Ciclos completados e fechados manualmente neste mês (cada ciclo = 10 clientes)."
+          explanation="Ciclos completados e fechados neste mês (cada ciclo = 10 clientes)."
           className="bg-muted/20 border border-border rounded-lg p-4 flex flex-col gap-1"
         >
           <div className="flex items-center gap-2 text-muted-foreground text-[11px] uppercase tracking-wider font-medium">
             <Repeat className="w-3.5 h-3.5" />
-            Ciclos fechados
+            Ciclos concluídos
           </div>
           <p className="text-2xl font-bold text-foreground">
             <AnimatedValue value={stats.ciclosFechados} />
@@ -276,7 +285,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
             Lucro do mês
           </div>
           <p className="text-2xl font-bold text-emerald-400">
-            <AnimatedValue value={stats.lucroMes} />
+            R$ <AnimatedValue value={stats.lucroMes} />
           </p>
           <p className="text-[10px] text-muted-foreground">
             {stats.ciclosFechados} ciclo{stats.ciclosFechados !== 1 ? "s" : ""} × R$ {LUCRO_POR_CICLO}
@@ -293,7 +302,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
             Projeção anual
           </div>
           <p className="text-2xl font-bold text-foreground">
-            <AnimatedValue value={stats.projecaoAnual} />
+            R$ <AnimatedValue value={stats.projecaoAnual} />
           </p>
           <p className="text-[10px] text-muted-foreground">
             {stats.mediaDias ? `Média: ${stats.mediaDias}d/ciclo` : "baseado no mês atual"}
@@ -310,6 +319,11 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
           <span className="flex items-center gap-2">
             <CalendarDays className="w-3.5 h-3.5" />
             Histórico de Ciclos
+            {historyMonths.length > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full bg-violet-400/20 text-violet-400 text-[10px] font-bold normal-case tracking-normal">
+                {recharges.filter(r => r.cicloFechado).length}
+              </span>
+            )}
           </span>
           {historyOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
         </button>
@@ -328,27 +342,33 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
                   <div key={monthKey} className="bg-muted/10 border border-border rounded-lg overflow-hidden">
                     <div className="flex items-center justify-between px-3 py-2 bg-muted/20 border-b border-border">
                       <span className="text-xs font-bold text-foreground">{monthName}</span>
-                      <span className="text-xs text-emerald-400 font-semibold">
-                        R$ {totalMonth.toLocaleString("pt-BR")}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] text-muted-foreground">{cycles.length} ciclo{cycles.length !== 1 ? "s" : ""}</span>
+                        <span className="text-xs text-emerald-400 font-semibold">
+                          R$ {totalMonth.toLocaleString("pt-BR")}
+                        </span>
+                      </div>
                     </div>
                     <div className="divide-y divide-border">
                       {cycles.map((r, idx) => (
-                        <div key={r.id} className="flex items-center justify-between px-3 py-2">
+                        <div key={r.id} className="flex items-center justify-between px-3 py-2.5">
                           <div className="flex items-center gap-2">
                             <span className="w-5 h-5 rounded-full bg-violet-400/20 text-violet-400 text-[10px] flex items-center justify-center font-bold">
                               {idx + 1}
                             </span>
-                            <span className="text-xs text-muted-foreground">
-                              Ciclo {idx + 1}
+                            <div className="flex flex-col">
+                              <span className="text-xs text-foreground font-medium">Ciclo {idx + 1}</span>
                               {r.dataFechamento && (
-                                <span className="ml-1 text-[10px]">· {formatDateBR(r.dataFechamento)}</span>
+                                <span className="text-[10px] text-muted-foreground">{formatDateBR(r.dataFechamento)}</span>
                               )}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-[10px] text-muted-foreground">{r.vendasNoCiclo} clientes</span>
+                            <span className="text-xs font-bold text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded-md">
+                              R$ {LUCRO_POR_CICLO}
                             </span>
                           </div>
-                          <span className="text-xs font-semibold text-emerald-400">
-                            R$ {LUCRO_POR_CICLO}
-                          </span>
                         </div>
                       ))}
                     </div>
