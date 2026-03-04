@@ -88,11 +88,15 @@ export function useRecharges() {
     if (error) {
       toast.error("Erro ao registrar recarga.");
     } else {
-      toast.success("Recarga registrada com sucesso ✅");
+      toast.success("Nova recarga registrada! Ciclo iniciado ✅");
       fetchRecharges();
     }
   }, [user, fetchRecharges]);
 
+  /**
+   * Close the current cycle manually.
+   * lucro is fixed at R$230 per cycle.
+   */
   const closeRecharge = useCallback(
     async (id: string, vendas: number, diasParaFechar: number, receita: number, investimento: number, lucro: number) => {
       const { error } = await (supabase as any)
