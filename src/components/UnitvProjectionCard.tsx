@@ -1,25 +1,38 @@
 import { useMemo } from "react";
 import { Recharge } from "@/hooks/useRecharges";
+import { Client } from "@/types/client";
 import { AnimatedValue } from "@/components/AnimatedValue";
 import { ExplainableCard } from "@/components/ExplainableCard";
 import { Rocket, TrendingUp, Target, Repeat, ShoppingCart } from "lucide-react";
 
 interface UnitvProjectionCardProps {
   recharges: Recharge[];
+  clients: Client[];
 }
 
 const CREDITOS_POR_CICLO = 10;
-const RECEITA_POR_CREDITO = 35;
-const INVESTIMENTO_POR_CICLO = 120;
-const LUCRO_POR_CICLO = RECEITA_POR_CREDITO * CREDITOS_POR_CICLO - INVESTIMENTO_POR_CICLO; // 230
+const LUCRO_POR_CICLO = 230;
+const LUCRO_POR_VENDA = LUCRO_POR_CICLO / CREDITOS_POR_CICLO; // 23
 
-export function UnitvProjectionCard({ recharges }: UnitvProjectionCardProps) {
+export function UnitvProjectionCard({ recharges, clients }: UnitvProjectionCardProps) {
   const today = new Date();
   const currentMonth = today.getMonth() + 1;
   const currentYear = today.getFullYear();
 
   const stats = useMemo(() => {
-    // Ciclos fechados neste mês — única fonte de verdade: recharges
+    // Count UNITV clients registered this month (real-time partial cycle profit)
+    const startOfMonth = new Date(currentYear, currentMonth - 1, 1);
+    const totalVendasMes = clients.filter((c) => {
+      const painel = c.painel?.toUpperCase() ?? "UNITV";
+      if (painel !== "UNITV") return false;
+      const created = new Date(c.createdAt);
+      return (
+        created.getFullYear() === currentYear &&
+        created.getMonth() + 1 === currentMonth
+      );
+    }).length;
+
+    // Closed cycles this month (for reference count)
     const ciclosFechadosMes = recharges.filter(
       (r) => r.cicloFechado && r.mesReferencia === currentMonth && r.anoReferencia === currentYear
     );
@@ -29,23 +42,31 @@ export function UnitvProjectionCard({ recharges }: UnitvProjectionCardProps) {
     const ciclosMesAnterior = recharges.filter(
       (r) => r.cicloFechado && r.mesReferencia === prevMonth && r.anoReferencia === prevYear
     );
+    const vendasMesAnterior = clients.filter((c) => {
+      const painel = c.painel?.toUpperCase() ?? "UNITV";
+      if (painel !== "UNITV") return false;
+      const created = new Date(c.createdAt);
+      return created.getFullYear() === prevYear && created.getMonth() + 1 === prevMonth;
+    }).length;
 
     const ciclosConcluidos = ciclosFechadosMes.length;
-    const lucroMensal = ciclosConcluidos * LUCRO_POR_CICLO;
+
+    // Lucro = total vendas no mês * R$23 (each sale = partial cycle profit)
+    const lucroMensal = totalVendasMes * LUCRO_POR_VENDA;
     const projecaoAnual = lucroMensal * 12;
 
-    const lucroMesAnterior = ciclosMesAnterior.length * LUCRO_POR_CICLO;
+    const lucroMesAnterior = vendasMesAnterior * LUCRO_POR_VENDA;
     const crescimento = lucroMensal > lucroMesAnterior;
-    const diferencaLucro = lucroMensal - lucroMesAnterior;
+    const diferencaLucro = Math.round(lucroMensal - lucroMesAnterior);
     const escalando = ciclosConcluidos > 5;
 
-    // Progresso do ciclo atual (aberto)
     const cicloAtual = recharges.find((r) => !r.cicloFechado);
-    const creditosRestantes = cicloAtual?.vendasNoCiclo ?? 0;
+    const progressoCicloAtual = cicloAtual?.vendasNoCiclo ?? 0;
 
     return {
       ciclosConcluidos,
-      creditosRestantes,
+      totalVendasMes,
+      progressoCicloAtual,
       lucroMensal,
       projecaoAnual,
       escalando,
@@ -53,7 +74,7 @@ export function UnitvProjectionCard({ recharges }: UnitvProjectionCardProps) {
       diferencaLucro,
       ciclosMesAnterior: ciclosMesAnterior.length,
     };
-  }, [recharges, currentMonth, currentYear]);
+  }, [recharges, clients, currentMonth, currentYear]);
 
   return (
     <div className="card-gradient border border-border rounded-xl overflow-hidden animate-fade-in">
@@ -63,7 +84,9 @@ export function UnitvProjectionCard({ recharges }: UnitvProjectionCardProps) {
         </div>
         <div>
           <h3 className="text-sm font-bold text-foreground uppercase tracking-widest">📈 Projeção de Ganhos — UnitTV</h3>
-          <p className="text-muted-foreground text-[10px]">Base: {CREDITOS_POR_CICLO} clientes = R$ {INVESTIMENTO_POR_CICLO} investimento · R$ {LUCRO_POR_CICLO} lucro/ciclo</p>
+          <p className="text-muted-foreground text-[10px]">
+            R$ {LUCRO_POR_VENDA}/venda · R$ {LUCRO_POR_CICLO} por ciclo de {CREDITOS_POR_CICLO} clientes
+          </p>
         </div>
       </div>
 
@@ -83,7 +106,7 @@ export function UnitvProjectionCard({ recharges }: UnitvProjectionCardProps) {
         </ExplainableCard>
 
         <ExplainableCard
-          explanation="O lucro do UnitTV é gerado por ciclo fechado manualmente. R$ 230 por ciclo."
+          explanation={`Lucro calculado em tempo real: ${stats.totalVendasMes} vendas × R$${LUCRO_POR_VENDA} = R$${stats.lucroMensal.toLocaleString("pt-BR")}. Cada venda gera R$${LUCRO_POR_VENDA} (ciclo de ${CREDITOS_POR_CICLO} = R$${LUCRO_POR_CICLO}).`}
           className="bg-emerald-400/5 border border-emerald-400/20 rounded-lg p-4 flex flex-col gap-1"
         >
           <div className="flex items-center gap-2 text-emerald-400 text-[11px] uppercase tracking-wider font-medium">
@@ -94,12 +117,12 @@ export function UnitvProjectionCard({ recharges }: UnitvProjectionCardProps) {
             R$ <AnimatedValue value={stats.lucroMensal} />
           </p>
           <p className="text-[10px] text-muted-foreground">
-            {stats.ciclosConcluidos} ciclo{stats.ciclosConcluidos !== 1 ? "s" : ""} × R$ {LUCRO_POR_CICLO}
+            {stats.totalVendasMes} venda{stats.totalVendasMes !== 1 ? "s" : ""} × R$ {LUCRO_POR_VENDA}
           </p>
         </ExplainableCard>
 
         <ExplainableCard
-          explanation="Estimativa de quanto você pode lucrar no ano mantendo o ritmo atual de ciclos fechados."
+          explanation="Estimativa de quanto você pode lucrar no ano mantendo o ritmo atual de vendas mensais."
           className="bg-amber-400/5 border border-amber-400/20 rounded-lg p-4 flex flex-col gap-1"
         >
           <div className="flex items-center gap-2 text-amber-400 text-[11px] uppercase tracking-wider font-medium">
@@ -113,7 +136,7 @@ export function UnitvProjectionCard({ recharges }: UnitvProjectionCardProps) {
         </ExplainableCard>
 
         <ExplainableCard
-          explanation="Tabela de referência rápida de ciclos vs lucro."
+          explanation="Tabela de referência rápida de vendas vs lucro gerado."
           className="bg-muted/10 border border-border rounded-lg p-4 flex flex-col gap-1"
         >
           <div className="flex items-center gap-2 text-muted-foreground text-[11px] uppercase tracking-wider font-medium">
@@ -121,9 +144,9 @@ export function UnitvProjectionCard({ recharges }: UnitvProjectionCardProps) {
             Referência
           </div>
           <div className="flex flex-col gap-0.5 mt-1">
-            {[1, 2, 3, 5].map((c) => (
-              <span key={c} className="text-[11px] text-muted-foreground">
-                {c}× = <span className="text-foreground font-medium">R$ {(c * LUCRO_POR_CICLO).toLocaleString("pt-BR")}</span>
+            {[5, 10, 20, 30].map((v) => (
+              <span key={v} className="text-[11px] text-muted-foreground">
+                {v}× = <span className="text-foreground font-medium">R$ {(v * LUCRO_POR_VENDA).toLocaleString("pt-BR")}</span>
               </span>
             ))}
           </div>
@@ -136,7 +159,7 @@ export function UnitvProjectionCard({ recharges }: UnitvProjectionCardProps) {
             <div className={`text-xs rounded-lg px-3 py-2 border ${
               stats.crescimento
                 ? "bg-emerald-400/5 border-emerald-400/20 text-emerald-400"
-                : "bg-red-400/5 border-red-400/20 text-red-400"
+                : "bg-destructive/5 border-destructive/20 text-destructive"
             }`}>
               {stats.crescimento ? "📈" : "📉"} {stats.crescimento ? "Crescimento" : "Queda"} de R$ {Math.abs(stats.diferencaLucro)} vs mês anterior
             </div>

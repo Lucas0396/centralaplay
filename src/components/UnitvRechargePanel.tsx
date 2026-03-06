@@ -76,7 +76,15 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
       (r) => r.cicloFechado && r.mesReferencia === currentMonth && r.anoReferencia === currentYear
     );
 
-    const lucroMes = ciclosFechadosMes.length * LUCRO_POR_CICLO;
+    // Real-time profit: ALL UNITV clients registered this month × R$23/sale
+    const totalVendasMes = clients.filter((c) => {
+      const painel = c.painel?.toUpperCase() ?? "UNITV";
+      if (painel !== "UNITV") return false;
+      const criado = new Date(c.createdAt);
+      return criado.getFullYear() === currentYear && criado.getMonth() + 1 === currentMonth;
+    }).length;
+
+    const lucroMes = totalVendasMes * LUCRO_POR_VENDA;
     const projecaoAnual = lucroMes * 12;
 
     const diasPorCiclo = ciclosFechadosMes.filter((r) => r.diasParaFechar != null);
@@ -90,6 +98,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
       progressoAtual,
       diasDesdeRecarga,
       ciclosFechados: ciclosFechadosMes.length,
+      totalVendasMes,
       lucroMes,
       projecaoAnual,
       mediaDias,
