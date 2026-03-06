@@ -27,6 +27,7 @@ interface Props {
 
 const CREDITOS_POR_CICLO = 10;
 const LUCRO_POR_CICLO = 230;
+const LUCRO_POR_VENDA = LUCRO_POR_CICLO / CREDITOS_POR_CICLO; // 23
 const INVESTIMENTO_POR_CICLO = 120;
 
 function groupByMonth(recharges: Recharge[]): Record<string, Recharge[]> {
