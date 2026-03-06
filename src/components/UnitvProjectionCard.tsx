@@ -1,11 +1,11 @@
 import { useMemo } from "react";
-import { Payment } from "@/hooks/usePayments";
+import { Recharge } from "@/hooks/useRecharges";
 import { AnimatedValue } from "@/components/AnimatedValue";
 import { ExplainableCard } from "@/components/ExplainableCard";
 import { Rocket, TrendingUp, Target, Repeat, ShoppingCart } from "lucide-react";
 
 interface UnitvProjectionCardProps {
-  payments: Payment[];
+  recharges: Recharge[];
 }
 
 const CREDITOS_POR_CICLO = 10;
@@ -13,69 +13,47 @@ const RECEITA_POR_CREDITO = 35;
 const INVESTIMENTO_POR_CICLO = 120;
 const LUCRO_POR_CICLO = RECEITA_POR_CREDITO * CREDITOS_POR_CICLO - INVESTIMENTO_POR_CICLO; // 230
 
-export function UnitvProjectionCard({ payments }: UnitvProjectionCardProps) {
+export function UnitvProjectionCard({ recharges }: UnitvProjectionCardProps) {
   const today = new Date();
-  const currentMonth = today.getMonth();
+  const currentMonth = today.getMonth() + 1;
   const currentYear = today.getFullYear();
 
   const stats = useMemo(() => {
-    const unitvMes = payments.filter((p) => {
-      const d = new Date(p.dataPagamento);
-      return (
-        d.getFullYear() === currentYear &&
-        d.getMonth() === currentMonth &&
-        (p.painel?.toUpperCase() ?? "UNITV") === "UNITV"
-      );
-    });
+    // Ciclos fechados neste mês — única fonte de verdade: recharges
+    const ciclosFechadosMes = recharges.filter(
+      (r) => r.cicloFechado && r.mesReferencia === currentMonth && r.anoReferencia === currentYear
+    );
 
-    const prevMonth = currentMonth === 0 ? 11 : currentMonth - 1;
-    const prevYear = currentMonth === 0 ? currentYear - 1 : currentYear;
-    const unitvMesAnterior = payments.filter((p) => {
-      const d = new Date(p.dataPagamento);
-      return (
-        d.getFullYear() === prevYear &&
-        d.getMonth() === prevMonth &&
-        (p.painel?.toUpperCase() ?? "UNITV") === "UNITV"
-      );
-    });
+    const prevMonth = currentMonth === 1 ? 12 : currentMonth - 1;
+    const prevYear = currentMonth === 1 ? currentYear - 1 : currentYear;
+    const ciclosMesAnterior = recharges.filter(
+      (r) => r.cicloFechado && r.mesReferencia === prevMonth && r.anoReferencia === prevYear
+    );
 
-    const vendasRealizadas = unitvMes.length;
-
-    const vendasMesAnterior = unitvMesAnterior.length;
-    const ciclosConcluidos = Math.floor(vendasRealizadas / CREDITOS_POR_CICLO);
-    const creditosRestantes = vendasRealizadas % CREDITOS_POR_CICLO;
-
+    const ciclosConcluidos = ciclosFechadosMes.length;
     const lucroMensal = ciclosConcluidos * LUCRO_POR_CICLO;
-    const lucroMedioPorCiclo = ciclosConcluidos > 0 ? lucroMensal / ciclosConcluidos : LUCRO_POR_CICLO;
     const projecaoAnual = lucroMensal * 12;
 
-    const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
-    const daysRemaining = daysInMonth - today.getDate();
-
-    const ciclosEstimadosRestantes = 0;
-    const ciclosTotalEstimado = ciclosConcluidos + ciclosEstimadosRestantes;
-
-    const escalando = ciclosConcluidos > 5;
-
-    const ciclosMesAnterior = Math.floor(vendasMesAnterior / CREDITOS_POR_CICLO);
-    const lucroMesAnterior = ciclosMesAnterior * LUCRO_POR_CICLO;
+    const lucroMesAnterior = ciclosMesAnterior.length * LUCRO_POR_CICLO;
     const crescimento = lucroMensal > lucroMesAnterior;
     const diferencaLucro = lucroMensal - lucroMesAnterior;
+    const escalando = ciclosConcluidos > 5;
+
+    // Progresso do ciclo atual (aberto)
+    const cicloAtual = recharges.find((r) => !r.cicloFechado);
+    const creditosRestantes = cicloAtual?.vendasNoCiclo ?? 0;
 
     return {
-      vendasRealizadas,
       ciclosConcluidos,
       creditosRestantes,
       lucroMensal,
-      lucroMedioPorCiclo,
       projecaoAnual,
-      ciclosTotalEstimado,
       escalando,
       crescimento,
       diferencaLucro,
-      vendasMesAnterior,
+      ciclosMesAnterior: ciclosMesAnterior.length,
     };
-  }, [payments, currentMonth, currentYear]);
+  }, [recharges, currentMonth, currentYear]);
 
   return (
     <div className="card-gradient border border-border rounded-xl overflow-hidden animate-fade-in">
@@ -85,37 +63,27 @@ export function UnitvProjectionCard({ payments }: UnitvProjectionCardProps) {
         </div>
         <div>
           <h3 className="text-sm font-bold text-foreground uppercase tracking-widest">📈 Projeção de Ganhos — UnitTV</h3>
-          <p className="text-muted-foreground text-[10px]">Base: {CREDITOS_POR_CICLO} créditos = R$ {RECEITA_POR_CREDITO * CREDITOS_POR_CICLO} receita · R$ {INVESTIMENTO_POR_CICLO} investimento · R$ {LUCRO_POR_CICLO} lucro</p>
+          <p className="text-muted-foreground text-[10px]">Base: {CREDITOS_POR_CICLO} clientes = R$ {INVESTIMENTO_POR_CICLO} investimento · R$ {LUCRO_POR_CICLO} lucro/ciclo</p>
         </div>
       </div>
 
-      <div className="p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      <div className="p-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
         <ExplainableCard
-          explanation="Total de créditos vendidos neste mês. Cada 10 vendas formam um ciclo completo."
-          className="bg-muted/20 border border-border rounded-lg p-4 flex flex-col gap-1"
-        >
-          <div className="flex items-center gap-2 text-muted-foreground text-[11px] uppercase tracking-wider font-medium">
-            <ShoppingCart className="w-3.5 h-3.5" />
-            Vendas no mês
-          </div>
-          <p className="text-2xl font-bold text-foreground">{stats.vendasRealizadas}</p>
-          <p className="text-[10px] text-muted-foreground">mês anterior: {stats.vendasMesAnterior}</p>
-        </ExplainableCard>
-
-        <ExplainableCard
-          explanation="Um ciclo é fechado a cada 10 créditos vendidos. O lucro só é gerado quando o ciclo completa."
+          explanation="Ciclos completados e fechados manualmente neste mês (cada ciclo = 10 clientes UnitTV)."
           className="bg-muted/20 border border-border rounded-lg p-4 flex flex-col gap-1"
         >
           <div className="flex items-center gap-2 text-muted-foreground text-[11px] uppercase tracking-wider font-medium">
             <Repeat className="w-3.5 h-3.5" />
             Ciclos concluídos
           </div>
-          <p className="text-2xl font-bold text-foreground">{stats.ciclosConcluidos}</p>
-          <p className="text-[10px] text-muted-foreground">{stats.creditosRestantes}/{CREDITOS_POR_CICLO} p/ próximo</p>
+          <p className="text-2xl font-bold text-foreground">
+            <AnimatedValue value={stats.ciclosConcluidos} decimals={0} prefix="" />
+          </p>
+          <p className="text-[10px] text-muted-foreground">mês anterior: {stats.ciclosMesAnterior}</p>
         </ExplainableCard>
 
         <ExplainableCard
-          explanation="O lucro do UnitTV é calculado por ciclo fechado. Enquanto não atingir 10 vendas, o lucro fica acumulado."
+          explanation="O lucro do UnitTV é gerado por ciclo fechado manualmente. R$ 230 por ciclo."
           className="bg-emerald-400/5 border border-emerald-400/20 rounded-lg p-4 flex flex-col gap-1"
         >
           <div className="flex items-center gap-2 text-emerald-400 text-[11px] uppercase tracking-wider font-medium">
@@ -123,14 +91,15 @@ export function UnitvProjectionCard({ payments }: UnitvProjectionCardProps) {
             Lucro do mês
           </div>
           <p className="text-2xl font-bold text-emerald-400">
-            <AnimatedValue value={stats.lucroMensal} />
+            R$ <AnimatedValue value={stats.lucroMensal} />
           </p>
-          <p className="text-[10px] text-muted-foreground">Média R$ {stats.lucroMedioPorCiclo.toFixed(0)}/ciclo</p>
+          <p className="text-[10px] text-muted-foreground">
+            {stats.ciclosConcluidos} ciclo{stats.ciclosConcluidos !== 1 ? "s" : ""} × R$ {LUCRO_POR_CICLO}
+          </p>
         </ExplainableCard>
 
-
         <ExplainableCard
-          explanation="Estimativa de quanto você pode lucrar no ano mantendo o ritmo atual de ciclos."
+          explanation="Estimativa de quanto você pode lucrar no ano mantendo o ritmo atual de ciclos fechados."
           className="bg-amber-400/5 border border-amber-400/20 rounded-lg p-4 flex flex-col gap-1"
         >
           <div className="flex items-center gap-2 text-amber-400 text-[11px] uppercase tracking-wider font-medium">
@@ -138,45 +107,48 @@ export function UnitvProjectionCard({ payments }: UnitvProjectionCardProps) {
             Projeção anual
           </div>
           <p className="text-2xl font-bold text-amber-400">
-            <AnimatedValue value={stats.projecaoAnual} />
+            R$ <AnimatedValue value={stats.projecaoAnual} />
           </p>
           <p className="text-[10px] text-muted-foreground">lucro mensal × 12</p>
         </ExplainableCard>
+
+        <ExplainableCard
+          explanation="Tabela de referência rápida de ciclos vs lucro."
+          className="bg-muted/10 border border-border rounded-lg p-4 flex flex-col gap-1"
+        >
+          <div className="flex items-center gap-2 text-muted-foreground text-[11px] uppercase tracking-wider font-medium">
+            <ShoppingCart className="w-3.5 h-3.5" />
+            Referência
+          </div>
+          <div className="flex flex-col gap-0.5 mt-1">
+            {[1, 2, 3, 5].map((c) => (
+              <span key={c} className="text-[11px] text-muted-foreground">
+                {c}× = <span className="text-foreground font-medium">R$ {(c * LUCRO_POR_CICLO).toLocaleString("pt-BR")}</span>
+              </span>
+            ))}
+          </div>
+        </ExplainableCard>
       </div>
 
-      <div className="px-4 pb-4 flex flex-wrap items-center gap-3">
-        {stats.ciclosTotalEstimado > stats.ciclosConcluidos && (
-          <div className="text-xs text-muted-foreground bg-muted/20 border border-border rounded-lg px-3 py-2">
-            📊 Estimativa: <span className="text-foreground font-semibold">{stats.ciclosTotalEstimado} ciclos</span> · Lucro: <span className="text-emerald-400 font-semibold">R$ {(stats.ciclosTotalEstimado * LUCRO_POR_CICLO).toFixed(0)}</span>
-          </div>
-        )}
-        {stats.diferencaLucro !== 0 && (
-          <div className={`text-xs rounded-lg px-3 py-2 border ${
-            stats.crescimento
-              ? "bg-emerald-400/5 border-emerald-400/20 text-emerald-400"
-              : "bg-red-400/5 border-red-400/20 text-red-400"
-          }`}>
-            {stats.crescimento ? "📈" : "📉"} {stats.crescimento ? "Crescimento" : "Queda"} de R$ {Math.abs(stats.diferencaLucro)} vs mês anterior
-          </div>
-        )}
-        {stats.escalando && (
-          <div className="flex items-center gap-2 text-xs bg-amber-400/10 border border-amber-400/20 text-amber-400 font-semibold rounded-lg px-3 py-2">
-            <Rocket className="w-4 h-4" />
-            Escalando acima da média!
-          </div>
-        )}
-      </div>
-
-      <div className="border-t border-border px-4 py-3">
-        <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium mb-2">Tabela de referência</p>
-        <div className="flex flex-wrap gap-x-6 gap-y-1 text-[11px] text-muted-foreground">
-          {[1, 3, 5, 10].map((c) => (
-            <span key={c}>
-              {c} ciclo{c > 1 ? "s" : ""} = <span className="text-foreground font-medium">R$ {(c * LUCRO_POR_CICLO).toLocaleString("pt-BR")}</span>
-            </span>
-          ))}
+      {(stats.diferencaLucro !== 0 || stats.escalando) && (
+        <div className="px-4 pb-4 flex flex-wrap items-center gap-3">
+          {stats.diferencaLucro !== 0 && (
+            <div className={`text-xs rounded-lg px-3 py-2 border ${
+              stats.crescimento
+                ? "bg-emerald-400/5 border-emerald-400/20 text-emerald-400"
+                : "bg-red-400/5 border-red-400/20 text-red-400"
+            }`}>
+              {stats.crescimento ? "📈" : "📉"} {stats.crescimento ? "Crescimento" : "Queda"} de R$ {Math.abs(stats.diferencaLucro)} vs mês anterior
+            </div>
+          )}
+          {stats.escalando && (
+            <div className="flex items-center gap-2 text-xs bg-amber-400/10 border border-amber-400/20 text-amber-400 font-semibold rounded-lg px-3 py-2">
+              <Rocket className="w-4 h-4" />
+              Escalando acima da média!
+            </div>
+          )}
         </div>
-      </div>
+      )}
     </div>
   );
 }
