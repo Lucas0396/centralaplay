@@ -27,6 +27,7 @@ interface Props {
 
 const CREDITOS_POR_CICLO = 10;
 const LUCRO_POR_CICLO = 230;
+const LUCRO_POR_VENDA = LUCRO_POR_CICLO / CREDITOS_POR_CICLO; // 23
 const INVESTIMENTO_POR_CICLO = 120;
 
 function groupByMonth(recharges: Recharge[]): Record<string, Recharge[]> {
@@ -76,7 +77,15 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
       (r) => r.cicloFechado && r.mesReferencia === currentMonth && r.anoReferencia === currentYear
     );
 
-    const lucroMes = ciclosFechadosMes.length * LUCRO_POR_CICLO;
+    // Real-time profit: ALL UNITV clients registered this month × R$23/sale
+    const totalVendasMes = clients.filter((c) => {
+      const painel = c.painel?.toUpperCase() ?? "UNITV";
+      if (painel !== "UNITV") return false;
+      const criado = new Date(c.createdAt);
+      return criado.getFullYear() === currentYear && criado.getMonth() + 1 === currentMonth;
+    }).length;
+
+    const lucroMes = totalVendasMes * LUCRO_POR_VENDA;
     const projecaoAnual = lucroMes * 12;
 
     const diasPorCiclo = ciclosFechadosMes.filter((r) => r.diasParaFechar != null);
@@ -90,6 +99,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
       progressoAtual,
       diasDesdeRecarga,
       ciclosFechados: ciclosFechadosMes.length,
+      totalVendasMes,
       lucroMes,
       projecaoAnual,
       mediaDias,
@@ -262,7 +272,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
 
         {/* Ciclos fechados */}
         <ExplainableCard
-          explanation="Ciclos completados e fechados neste mês (cada ciclo = 10 clientes)."
+          explanation="Ciclos completados e fechados manualmente neste mês (cada ciclo = 10 clientes)."
           className="bg-muted/20 border border-border rounded-lg p-4 flex flex-col gap-1"
         >
           <div className="flex items-center gap-2 text-muted-foreground text-[11px] uppercase tracking-wider font-medium">
@@ -275,9 +285,9 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
           <p className="text-[10px] text-muted-foreground">neste mês</p>
         </ExplainableCard>
 
-        {/* Lucro do mês */}
+        {/* Lucro do mês — real-time: totalVendasMes × R$23 */}
         <ExplainableCard
-          explanation={`Lucro acumulado no mês. R$ ${LUCRO_POR_CICLO} fixo por ciclo fechado.`}
+          explanation={`Lucro em tempo real: ${stats.totalVendasMes} venda${stats.totalVendasMes !== 1 ? "s" : ""} × R$${LUCRO_POR_VENDA} = R$${stats.lucroMes.toLocaleString("pt-BR")}. Atualiza a cada nova venda sem precisar fechar o ciclo.`}
           className="bg-emerald-400/5 border border-emerald-400/20 rounded-lg p-4 flex flex-col gap-1"
         >
           <div className="flex items-center gap-2 text-emerald-400 text-[11px] uppercase tracking-wider font-medium">
@@ -288,7 +298,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
             R$ <AnimatedValue value={stats.lucroMes} />
           </p>
           <p className="text-[10px] text-muted-foreground">
-            {stats.ciclosFechados} ciclo{stats.ciclosFechados !== 1 ? "s" : ""} × R$ {LUCRO_POR_CICLO}
+            {stats.totalVendasMes} venda{stats.totalVendasMes !== 1 ? "s" : ""} × R$ {LUCRO_POR_VENDA}
           </p>
         </ExplainableCard>
 
@@ -305,7 +315,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
             R$ <AnimatedValue value={stats.projecaoAnual} />
           </p>
           <p className="text-[10px] text-muted-foreground">
-            {stats.mediaDias ? `Média: ${stats.mediaDias}d/ciclo` : "baseado no mês atual"}
+            {stats.mediaDias ? `Média: ${stats.mediaDias}d/ciclo` : "lucro mensal × 12"}
           </p>
         </ExplainableCard>
       </div>
