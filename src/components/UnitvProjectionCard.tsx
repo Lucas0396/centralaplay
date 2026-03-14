@@ -20,59 +20,33 @@ export function UnitvProjectionCard({ recharges, clients }: UnitvProjectionCardP
   const currentYear = today.getFullYear();
 
   const stats = useMemo(() => {
-    // Count UNITV clients registered this month (real-time partial cycle profit)
-    const startOfMonth = new Date(currentYear, currentMonth - 1, 1);
-    const totalVendasMes = clients.filter((c) => {
-      const painel = c.painel?.toUpperCase() ?? "UNITV";
-      if (painel !== "UNITV") return false;
-      const created = new Date(c.createdAt);
-      return (
-        created.getFullYear() === currentYear &&
-        created.getMonth() + 1 === currentMonth
-      );
-    }).length;
+    // Get current open cycle progress from clients registered since last recharge
+    const cicloAtual = recharges.find((r) => !r.cicloFechado);
 
-    // Closed cycles this month (for reference count)
+    let progressoAtual = 0;
+    if (cicloAtual) {
+      const recargaDate = new Date(cicloAtual.dataRecarga + "T00:00:00");
+      progressoAtual = clients.filter((c) => {
+        const painel = c.painel?.toUpperCase() ?? "UNITV";
+        if (painel !== "UNITV") return false;
+        return new Date(c.createdAt) >= recargaDate;
+      }).length;
+    }
+
+    // Projection = current cycle progress × R$23/sale (estimate only)
+    const projecaoAtual = progressoAtual * LUCRO_POR_VENDA;
+    const projecaoAnual = projecaoAtual * 12;
+
+    // Closed cycles this month (for reference)
     const ciclosFechadosMes = recharges.filter(
       (r) => r.cicloFechado && r.mesReferencia === currentMonth && r.anoReferencia === currentYear
     );
 
-    const prevMonth = currentMonth === 1 ? 12 : currentMonth - 1;
-    const prevYear = currentMonth === 1 ? currentYear - 1 : currentYear;
-    const ciclosMesAnterior = recharges.filter(
-      (r) => r.cicloFechado && r.mesReferencia === prevMonth && r.anoReferencia === prevYear
-    );
-    const vendasMesAnterior = clients.filter((c) => {
-      const painel = c.painel?.toUpperCase() ?? "UNITV";
-      if (painel !== "UNITV") return false;
-      const created = new Date(c.createdAt);
-      return created.getFullYear() === prevYear && created.getMonth() + 1 === prevMonth;
-    }).length;
-
-    const ciclosConcluidos = ciclosFechadosMes.length;
-
-    // Lucro = total vendas no mês * R$23 (each sale = partial cycle profit)
-    const lucroMensal = totalVendasMes * LUCRO_POR_VENDA;
-    const projecaoAnual = lucroMensal * 12;
-
-    const lucroMesAnterior = vendasMesAnterior * LUCRO_POR_VENDA;
-    const crescimento = lucroMensal > lucroMesAnterior;
-    const diferencaLucro = Math.round(lucroMensal - lucroMesAnterior);
-    const escalando = ciclosConcluidos > 5;
-
-    const cicloAtual = recharges.find((r) => !r.cicloFechado);
-    const progressoCicloAtual = cicloAtual?.vendasNoCiclo ?? 0;
-
     return {
-      ciclosConcluidos,
-      totalVendasMes,
-      progressoCicloAtual,
-      lucroMensal,
+      progressoAtual,
+      projecaoAtual,
       projecaoAnual,
-      escalando,
-      crescimento,
-      diferencaLucro,
-      ciclosMesAnterior: ciclosMesAnterior.length,
+      ciclosConcluidos: ciclosFechadosMes.length,
     };
   }, [recharges, clients, currentMonth, currentYear]);
 
