@@ -185,7 +185,18 @@ export function ClientForm({ client, onSave, onClose, onRenew }: ClientFormProps
                 <input type="text" value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="João da Silva" className="form-input" />
               </Field>
               <Field label="Telefone (WhatsApp)" icon={<Phone className="w-4 h-4" />} error={errors.phone}>
-                <input type="text" value={form.phone} onChange={(e) => set("phone", e.target.value.replace(/\D/g, ""))} placeholder="5588999999999" className="form-input font-mono" maxLength={13} />
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={form.phone}
+                  onChange={(e) => {
+                    const onlyNums = e.target.value.replace(/\D/g, "").slice(0, 13);
+                    set("phone", onlyNums);
+                  }}
+                  placeholder="5598999999999"
+                  className="form-input font-mono"
+                  maxLength={13}
+                />
               </Field>
             </div>
           </div>
@@ -209,13 +220,43 @@ export function ClientForm({ client, onSave, onClose, onRenew }: ClientFormProps
                 </select>
               </Field>
               <Field label="Duração (dias)" icon={<Clock className="w-4 h-4" />}>
-                <input type="number" min={1} max={730} value={form.duracaoDias} onChange={(e) => set("duracaoDias", parseInt(e.target.value) || 31)} className="form-input" />
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={form.duracaoDias === 0 ? "" : form.duracaoDias}
+                  onChange={(e) => {
+                    const raw = e.target.value.replace(/\D/g, "");
+                    setForm((f) => ({ ...f, duracaoDias: raw === "" ? 0 : parseInt(raw) }));
+                  }}
+                  placeholder="31"
+                  className="form-input"
+                />
               </Field>
               <Field label="Valor do Plano (R$)" icon={<DollarSign className="w-4 h-4" />}>
-                <input type="number" min={0} step={0.01} value={form.valorPlano} onChange={(e) => set("valorPlano", parseFloat(e.target.value) || 0)} className="form-input" />
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={form.valorPlano === 0 ? "" : form.valorPlano}
+                  onChange={(e) => {
+                    const raw = e.target.value.replace(/[^0-9.]/g, "");
+                    setForm((f) => ({ ...f, valorPlano: raw === "" ? 0 : parseFloat(raw) || 0 }));
+                  }}
+                  placeholder="0,00"
+                  className="form-input"
+                />
               </Field>
               <Field label="Dispositivos" icon={<Monitor className="w-4 h-4" />}>
-                <input type="number" value={form.devices} onChange={(e) => set("devices", parseInt(e.target.value) || 0)} className="form-input" />
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={form.devices === 0 ? "" : form.devices}
+                  onChange={(e) => {
+                    const raw = e.target.value.replace(/\D/g, "");
+                    setForm((f) => ({ ...f, devices: raw === "" ? 0 : parseInt(raw) }));
+                  }}
+                  placeholder="1"
+                  className="form-input"
+                />
               </Field>
             </div>
           </div>
