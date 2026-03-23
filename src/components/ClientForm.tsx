@@ -149,7 +149,7 @@ export function ClientForm({ client, onSave, onClose, onRenew }: ClientFormProps
     onClose();
   };
 
-  const set = (key: keyof typeof form, value: string | number) =>
+  const set = (key: keyof typeof form, value: string | number | null) =>
     setForm((f) => ({ ...f, [key]: value }));
 
   const formatDateBR = (dateStr: string) => {
