@@ -11,7 +11,6 @@ import { ReceivedRevenueCards } from "@/components/ReceivedRevenueCards";
 import { RenewedClientsCard } from "@/components/RenewedClientsCard";
 import { Client, getClientStatus, getRenewalPriority } from "@/types/client";
 import { RevenueTrend } from "@/components/RevenueTrend";
-import { UnitvProjectionCard } from "@/components/UnitvProjectionCard";
 import { LiveProjectionCard } from "@/components/LiveProjectionCard";
 import { UnitvRechargePanel } from "@/components/UnitvRechargePanel";
 import { Plus, Search, Tv2, Filter, LogOut, Loader2, BarChart3 } from "lucide-react";
