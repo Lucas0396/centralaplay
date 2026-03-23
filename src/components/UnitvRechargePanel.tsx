@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import {
   Battery, Repeat, TrendingUp, DollarSign,
-  Zap, CalendarDays, ChevronDown, ChevronUp, RefreshCw,
+  Zap, CalendarDays, ChevronDown, ChevronUp, RefreshCw, ShoppingCart,
 } from "lucide-react";
 import { toast } from "sonner";
 import { formatDateBR } from "@/types/client";
@@ -155,7 +155,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
             <Zap className="w-5 h-5 text-violet-400" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-foreground uppercase tracking-widest">⚡ Controle de Ciclo — UnitTV</h3>
+            <h3 className="text-sm font-bold text-foreground uppercase tracking-widest">⚡ Controle de Ciclo — UniTV</h3>
             <p className="text-muted-foreground text-[10px]">
               {CREDITOS_POR_CICLO} clientes = 1 ciclo · Lucro fixo: R$ {LUCRO_POR_CICLO}/ciclo
             </p>
@@ -388,6 +388,24 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
             )}
           </div>
         )}
+      </div>
+
+      {/* Reference Table */}
+      <div className="border-t border-border px-4 py-4">
+        <div className="flex items-center gap-2 mb-3">
+          <ShoppingCart className="w-3.5 h-3.5 text-muted-foreground" />
+          <span className="text-[11px] font-bold text-foreground uppercase tracking-widest">Referência</span>
+        </div>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-1.5">
+          {[5, 10, 20, 30].map((v) => (
+            <div key={v} className="flex items-center justify-between bg-muted/20 border border-border rounded-md px-3 py-1.5">
+              <span className="text-[11px] text-muted-foreground font-medium">{v} vendas</span>
+              <span className="text-[11px] text-foreground font-bold">
+                R$ {(v * LUCRO_POR_VENDA).toLocaleString("pt-BR")}
+              </span>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
