@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import {
   Battery, Repeat, TrendingUp, DollarSign,
-  Zap, CalendarDays, ChevronDown, ChevronUp, RefreshCw,
+  Zap, CalendarDays, ChevronDown, ChevronUp, RefreshCw, ShoppingCart,
 } from "lucide-react";
 import { toast } from "sonner";
 import { formatDateBR } from "@/types/client";
