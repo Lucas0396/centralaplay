@@ -389,6 +389,24 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
           </div>
         )}
       </div>
+
+      {/* Reference Table */}
+      <div className="border-t border-border px-4 py-4">
+        <div className="flex items-center gap-2 mb-3">
+          <ShoppingCart className="w-3.5 h-3.5 text-muted-foreground" />
+          <span className="text-[11px] font-bold text-foreground uppercase tracking-widest">Referência</span>
+        </div>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-1.5">
+          {[5, 10, 20, 30].map((v) => (
+            <div key={v} className="flex items-center justify-between bg-muted/20 border border-border rounded-md px-3 py-1.5">
+              <span className="text-[11px] text-muted-foreground font-medium">{v} vendas</span>
+              <span className="text-[11px] text-foreground font-bold">
+                R$ {(v * LUCRO_POR_VENDA).toLocaleString("pt-BR")}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
