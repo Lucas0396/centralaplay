@@ -155,7 +155,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
             <Zap className="w-5 h-5 text-violet-400" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-foreground uppercase tracking-widest">⚡ Controle de Ciclo — UnitTV</h3>
+            <h3 className="text-sm font-bold text-foreground uppercase tracking-widest">⚡ Controle de Ciclo — UniTV</h3>
             <p className="text-muted-foreground text-[10px]">
               {CREDITOS_POR_CICLO} clientes = 1 ciclo · Lucro fixo: R$ {LUCRO_POR_CICLO}/ciclo
             </p>
