@@ -1,5 +1,5 @@
-import { Client, getDaysUntilExpiration, formatDateBR, buildWhatsAppUrl, getRenewalPriority } from "@/types/client";
-import { AlertTriangle, Clock, CalendarClock, RefreshCw, CheckCircle2 } from "lucide-react";
+import { Client, getDaysUntilExpiration, formatDateBR, buildWhatsAppUrl, getRenewalPriority, PAYMENT_LINKS } from "@/types/client";
+import { AlertTriangle, Clock, CalendarClock, RefreshCw, CheckCircle2, XCircle, MessageCircle, Gift } from "lucide-react";
 import { useState } from "react";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel,
@@ -15,15 +15,29 @@ function WhatsAppIcon({ className }: { className?: string }) {
   );
 }
 
+function buildRemarketingUrl(client: Client): string {
+  const phone = client.phone.replace(/\D/g, "");
+  const link = client.linkPagamento || PAYMENT_LINKS[client.painel];
+  const message = `Olá ${client.name}\n\nVi que sua assinatura venceu recentemente 👀\n\nNão fique sem assistir sua programação favorita! Renove hoje mesmo 🔄\n\nPara renovar é bem simples, basta acessar o link abaixo 👇🏻\n\n➡️ *LINK DE PAGAMENTO:* ${link}`;
+  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+}
+
+function buildRecuperarUrl(client: Client): string {
+  const phone = client.phone.replace(/\D/g, "");
+  const message = `Olá ${client.name} 👋\n\nTenho uma condição especial pra você 🎁\n\nIndique um amigo e, se ele assinar, você ganha 1 mês totalmente grátis!\n\nAproveite! Comece a indicar a galera :)`;
+  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+}
+
 interface ExpirationSectionProps {
   title: string;
   icon: React.ReactNode;
   clients: Client[];
   accentClass: string;
   onRenew?: (id: string) => void;
+  variant?: "default" | "expired";
 }
 
-export function ExpirationSection({ title, icon, clients, accentClass, onRenew }: ExpirationSectionProps) {
+export function ExpirationSection({ title, icon, clients, accentClass, onRenew, variant = "default" }: ExpirationSectionProps) {
   if (clients.length === 0) return null;
 
   const sorted = [...clients].sort((a, b) => {
@@ -44,7 +58,11 @@ export function ExpirationSection({ title, icon, clients, accentClass, onRenew }
       </div>
       <div className="divide-y divide-border">
         {sorted.map((client) => (
-          <ExpirationItem key={client.id} client={client} onRenew={onRenew} />
+          variant === "expired" ? (
+            <ExpiredItem key={client.id} client={client} onRenew={onRenew} />
+          ) : (
+            <ExpirationItem key={client.id} client={client} onRenew={onRenew} />
+          )
         ))}
       </div>
     </div>
@@ -126,13 +144,103 @@ function ExpirationItem({ client, onRenew }: { client: Client; onRenew?: (id: st
   );
 }
 
+function ExpiredItem({ client, onRenew }: { client: Client; onRenew?: (id: string) => void }) {
+  const [renewing, setRenewing] = useState(false);
+  const [renewed, setRenewed] = useState(false);
+  const daysExpired = Math.abs(getDaysUntilExpiration(client.expirationDate));
+
+  const handleRenew = async () => {
+    if (!onRenew) return;
+    setRenewing(true);
+    await onRenew(client.id);
+    setRenewed(true);
+    setTimeout(() => { setRenewing(false); setRenewed(false); }, 3000);
+  };
+
+  return (
+    <div className="px-4 py-3 hover:bg-muted/20 transition-colors">
+      {/* Info */}
+      <div className="min-w-0 mb-2.5">
+        <p className="text-sm font-medium text-foreground truncate">{client.name}</p>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground mt-0.5">
+          <span>{client.painel}</span>
+          <span>•</span>
+          <span>{client.plan}</span>
+          <span>•</span>
+          <span>{formatDateBR(client.expirationDate)}</span>
+          <span>•</span>
+          <span className="text-destructive font-medium">Vencido há {daysExpired} dia{daysExpired !== 1 ? "s" : ""}</span>
+          {client.valorPlano > 0 && (
+            <>
+              <span>•</span>
+              <span className="text-green-400">R$ {client.valorPlano.toFixed(2)}</span>
+            </>
+          )}
+        </div>
+      </div>
+      {/* Buttons always below */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        {onRenew && (
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <button
+                disabled={renewing}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 transition-colors text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                {renewed ? (
+                  <CheckCircle2 className="w-3.5 h-3.5 animate-bounce" />
+                ) : (
+                  <RefreshCw className={`w-3.5 h-3.5 ${renewing ? "animate-spin" : ""}`} />
+                )}
+                {renewed ? "Renovado ✅" : "Renovou"}
+              </button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Confirmar renovação</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Confirmar renovação de <strong>{client.name}</strong>?<br />
+                  Plano: {client.plan} • Valor: R$ {client.valorPlano.toFixed(2)}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction onClick={handleRenew}>Confirmar</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        )}
+        <a
+          href={buildRemarketingUrl(client)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 transition-colors text-xs font-medium"
+        >
+          <MessageCircle className="w-3.5 h-3.5" />
+          Remarketing
+        </a>
+        <a
+          href={buildRecuperarUrl(client)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 transition-colors text-xs font-medium"
+        >
+          <Gift className="w-3.5 h-3.5" />
+          Recuperar Cliente 🎁
+        </a>
+      </div>
+    </div>
+  );
+}
+
 interface ExpirationDashboardProps {
   clients: Client[];
   onRenew?: (id: string) => void;
 }
 
 export function ExpirationDashboard({ clients, onRenew }: ExpirationDashboardProps) {
-  const venceHoje = clients.filter((c) => getDaysUntilExpiration(c.expirationDate) <= 0);
+  const venceHoje = clients.filter((c) => getDaysUntilExpiration(c.expirationDate) === 0);
+  const vencidos = clients.filter((c) => getDaysUntilExpiration(c.expirationDate) < 0);
   const vence3dias = clients.filter((c) => {
     const days = getDaysUntilExpiration(c.expirationDate);
     return days > 0 && days <= 3;
@@ -142,15 +250,23 @@ export function ExpirationDashboard({ clients, onRenew }: ExpirationDashboardPro
     return days > 3 && days <= 7;
   });
 
-  if (venceHoje.length === 0 && vence3dias.length === 0 && vence7dias.length === 0) return null;
+  if (venceHoje.length === 0 && vencidos.length === 0 && vence3dias.length === 0 && vence7dias.length === 0) return null;
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
       <ExpirationSection
-        title="Vence Hoje / Vencido"
-        icon={<AlertTriangle className="w-4 h-4 text-destructive" />}
-        clients={venceHoje}
+        title="Vencidos 🔴"
+        icon={<XCircle className="w-4 h-4 text-destructive" />}
+        clients={vencidos}
         accentClass="text-destructive"
+        onRenew={onRenew}
+        variant="expired"
+      />
+      <ExpirationSection
+        title="Vence Hoje"
+        icon={<AlertTriangle className="w-4 h-4 text-orange-500" />}
+        clients={venceHoje}
+        accentClass="text-orange-500"
         onRenew={onRenew}
       />
       <ExpirationSection

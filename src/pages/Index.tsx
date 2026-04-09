@@ -9,6 +9,7 @@ import { ExpirationDashboard } from "@/components/ExpirationSection";
 import { RevenueCards } from "@/components/RevenueCards";
 import { ReceivedRevenueCards } from "@/components/ReceivedRevenueCards";
 import { RenewedClientsCard } from "@/components/RenewedClientsCard";
+import { FinancialHistoryCard } from "@/components/FinancialHistoryCard";
 import { Client, getClientStatus, getRenewalPriority } from "@/types/client";
 import { RevenueTrend } from "@/components/RevenueTrend";
 import { LiveProjectionCard } from "@/components/LiveProjectionCard";
@@ -181,6 +182,9 @@ const Index = () => {
               <ReceivedRevenueCards payments={payments} clients={clients} />
               <div className="mt-3">
                 <RenewedClientsCard payments={payments} clients={clients} />
+              </div>
+              <div className="mt-3">
+                <FinancialHistoryCard payments={payments} clients={clients} />
               </div>
             </div>
             <div className="space-y-3">
