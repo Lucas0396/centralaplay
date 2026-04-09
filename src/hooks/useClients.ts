@@ -223,7 +223,14 @@ export function useClients() {
     if (!client) return;
     const today = new Date().toISOString().split("T")[0];
     const duracaoDias = client.duracaoDias || 31;
-    const newExpiration = calcularVencimento(client.painel, today, duracaoDias);
+
+    // If expiration is still in the future, add remaining days to the new plan duration
+    const daysRemaining = Math.max(0, Math.round(
+      (new Date(client.expirationDate + "T00:00:00").getTime() - new Date(today + "T00:00:00").getTime()) / (1000 * 60 * 60 * 24)
+    ));
+    const totalDays = daysRemaining + duracaoDias;
+    const newExpiration = calcularVencimento(client.painel, today, totalDays);
+
     const { data, error } = await supabase
       .from("clients")
       .update({

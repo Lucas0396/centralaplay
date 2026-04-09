@@ -9,6 +9,7 @@ import { ExpirationDashboard } from "@/components/ExpirationSection";
 import { RevenueCards } from "@/components/RevenueCards";
 import { ReceivedRevenueCards } from "@/components/ReceivedRevenueCards";
 import { RenewedClientsCard } from "@/components/RenewedClientsCard";
+import { FinancialHistoryCard } from "@/components/FinancialHistoryCard";
 import { Client, getClientStatus, getRenewalPriority } from "@/types/client";
 import { RevenueTrend } from "@/components/RevenueTrend";
 import { LiveProjectionCard } from "@/components/LiveProjectionCard";
