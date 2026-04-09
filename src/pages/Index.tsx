@@ -183,6 +183,9 @@ const Index = () => {
               <div className="mt-3">
                 <RenewedClientsCard payments={payments} clients={clients} />
               </div>
+              <div className="mt-3">
+                <FinancialHistoryCard payments={payments} clients={clients} />
+              </div>
             </div>
             <div className="space-y-3">
               <UnitvRechargePanel recharges={recharges} clients={clients} onAddRecharge={addRecharge} onCloseRecharge={closeRecharge} />
