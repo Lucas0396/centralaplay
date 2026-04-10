@@ -226,7 +226,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
               <AlertDialogHeader>
                 <AlertDialogTitle>Registrar Recarga de Créditos</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Isso iniciará um novo ciclo. Os próximos {CREDITOS_POR_CICLO} clientes UnitTV cadastrados serão contados.
+                  Isso iniciará um novo ciclo. Os próximos {CREDITOS_POR_CICLO} clientes UniTV cadastrados serão contados.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
