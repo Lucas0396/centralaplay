@@ -61,13 +61,18 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
 
     if (cicloAtual) {
       const recargaDate = new Date(cicloAtual.dataRecarga + "T00:00:00");
-      const unitvClients = clients.filter((c) => {
+      // Count unique UniTV clients created OR renewed since the recharge date
+      const seen = new Set<string>();
+      clients.forEach((c) => {
         const painel = c.painel?.toUpperCase() ?? "UNITV";
-        if (painel !== "UNITV") return false;
+        if (painel !== "UNITV") return;
         const criado = new Date(c.createdAt);
-        return criado >= recargaDate;
+        const renovacao = c.dataRenovacao ? new Date(c.dataRenovacao + "T00:00:00") : null;
+        if (criado >= recargaDate || (renovacao && renovacao >= recargaDate)) {
+          seen.add(c.id);
+        }
       });
-      progressoAtual = unitvClients.length;
+      progressoAtual = seen.size;
       diasDesdeRecarga = Math.max(1, Math.floor(
         (today.getTime() - recargaDate.getTime()) / (1000 * 60 * 60 * 24)
       ));
@@ -221,7 +226,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
               <AlertDialogHeader>
                 <AlertDialogTitle>Registrar Recarga de Créditos</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Isso iniciará um novo ciclo. Os próximos {CREDITOS_POR_CICLO} clientes UnitTV cadastrados serão contados.
+                  Isso iniciará um novo ciclo. Os próximos {CREDITOS_POR_CICLO} clientes UniTV cadastrados serão contados.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
