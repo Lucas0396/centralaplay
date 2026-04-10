@@ -158,9 +158,9 @@ function ExpiredItem({ client, onRenew }: { client: Client; onRenew?: (id: strin
   };
 
   return (
-    <div className="px-4 py-4 hover:bg-muted/20 transition-colors border-b border-border/50 last:border-b-0">
-      {/* Client Info */}
-      <div className="min-w-0 space-y-1.5">
+    <div className="flex flex-col gap-2 px-4 py-4 hover:bg-muted/20 transition-colors border-b border-border/50 last:border-b-0">
+      {/* Client Info — always first */}
+      <div className="flex flex-col gap-1">
         <p className="text-sm font-bold text-foreground truncate">{client.name}</p>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
           <span>{client.painel}</span>
@@ -179,8 +179,8 @@ function ExpiredItem({ client, onRenew }: { client: Client; onRenew?: (id: strin
         )}
       </div>
 
-      {/* Buttons — always below with clear spacing */}
-      <div className="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-border/30">
+      {/* Buttons — always below, never overlapping */}
+      <div className="flex flex-col gap-1.5 mt-2 pt-2 border-t border-border/30">
         {onRenew && (
           <AlertDialog>
             <AlertDialogTrigger asChild>
