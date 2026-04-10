@@ -158,28 +158,29 @@ function ExpiredItem({ client, onRenew }: { client: Client; onRenew?: (id: strin
   };
 
   return (
-    <div className="px-4 py-3 hover:bg-muted/20 transition-colors">
-      {/* Info */}
-      <div className="min-w-0 mb-2.5">
-        <p className="text-sm font-medium text-foreground truncate">{client.name}</p>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground mt-0.5">
+    <div className="px-4 py-4 hover:bg-muted/20 transition-colors border-b border-border/50 last:border-b-0">
+      {/* Client Info */}
+      <div className="min-w-0 space-y-1.5">
+        <p className="text-sm font-bold text-foreground truncate">{client.name}</p>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
           <span>{client.painel}</span>
           <span>•</span>
           <span>{client.plan}</span>
           <span>•</span>
           <span>{formatDateBR(client.expirationDate)}</span>
-          <span>•</span>
-          <span className="text-destructive font-medium">Vencido há {daysExpired} dia{daysExpired !== 1 ? "s" : ""}</span>
-          {client.valorPlano > 0 && (
-            <>
-              <span>•</span>
-              <span className="text-green-400">R$ {client.valorPlano.toFixed(2)}</span>
-            </>
-          )}
         </div>
+        <p className="text-xs font-semibold text-red-400">
+          Vencido há {daysExpired} dia{daysExpired !== 1 ? "s" : ""}
+        </p>
+        {client.valorPlano > 0 && (
+          <p className="text-xs font-bold text-emerald-400">
+            R$ {client.valorPlano.toFixed(2)}
+          </p>
+        )}
       </div>
-      {/* Buttons always below */}
-      <div className="flex flex-wrap items-center gap-1.5">
+
+      {/* Buttons — always below with clear spacing */}
+      <div className="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-border/30">
         {onRenew && (
           <AlertDialog>
             <AlertDialogTrigger asChild>
