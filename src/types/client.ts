@@ -155,16 +155,16 @@ export function buildWhatsAppUrl(client: Client): string {
 
   switch (phase) {
     case "7days":
-      message = `Olá ${client.name} 👋\n\nPassando para avisar que seu acesso vence em ${vencimento}.\n\nPara evitar qualquer interrupção, você já pode realizar a renovação pelo link abaixo:\n\n${paymentLink}\n\nQualquer dúvida estou por aqui 🙂`;
+      message = `Olá ${client.name}\n\nPassando para avisar que sua assinatura vence em ${vencimento}.\n\nPara evitar qualquer interrupção, você pode realizar a renovação pelo link abaixo:\n\n➡️ *LINK DE PAGAMENTO:* ${paymentLink}`;
       break;
     case "3days":
-      message = `Olá ${client.name} 👋\n\nSeu acesso está próximo do vencimento (${vencimento}).\n\nPara continuar utilizando normalmente, realize a renovação pelo link abaixo:\n\n${paymentLink}\n\nAssim que pagar, me envie o comprovante para confirmar ✅`;
+      message = `Olá ${client.name}\n\nSua assinatura está próximo do vencimento (${vencimento}).\n\nPara continuar utilizando normalmente, realize a renovação pelo link abaixo:\n\n➡️ *LINK DE PAGAMENTO:* ${paymentLink}`;
       break;
     case "today":
-      message = `Olá ${client.name} 👋\n\nSeu acesso vence hoje (${vencimento}).\n\nPara evitar a suspensão, faça a renovação pelo link abaixo:\n\n${paymentLink}\n\nApós o pagamento, me envie o comprovante para ativação imediata ✅`;
+      message = `Olá ${client.name}\n\nSua assinatura vence hoje.\n\nNão perca sua programação favorita! Renove seu plano pelo link abaixo:\n\n➡️ *LINK DE PAGAMENTO:* ${paymentLink}`;
       break;
     default:
-      message = `Olá ${client.name} 👋\n\nSeu acesso vence em ${vencimento}.\n\nPara continuar sem interrupções, faça a renovação pelo link abaixo:\n\n${paymentLink}\n\nAssim que pagar, me envie o comprovante ✅`;
+      message = `Olá ${client.name}\n\nSua assinatura vence em ${vencimento}.\n\nPara continuar sem interrupções, faça a renovação pelo link abaixo:\n\n➡️ *LINK DE PAGAMENTO:* ${paymentLink}`;
       break;
   }
 
