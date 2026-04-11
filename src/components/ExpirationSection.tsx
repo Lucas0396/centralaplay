@@ -82,10 +82,10 @@ function ExpirationItem({ client, onRenew }: { client: Client; onRenew?: (id: st
   };
 
   return (
-    <div className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-muted/20 transition-colors">
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-foreground truncate">{client.name}</p>
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+    <div className="flex flex-col gap-2 px-4 py-3 hover:bg-muted/20 transition-colors">
+      <div className="flex min-w-0 flex-col gap-1">
+        <p className="break-words text-sm font-medium leading-5 text-foreground">{client.name}</p>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
           <span>{client.painel}</span>
           <span>•</span>
           <span>{client.plan}</span>
@@ -99,13 +99,13 @@ function ExpirationItem({ client, onRenew }: { client: Client; onRenew?: (id: st
           )}
         </div>
       </div>
-      <div className="flex items-center gap-1.5 shrink-0">
+      <div className="mt-2 flex flex-wrap gap-2">
         {onRenew && (
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <button
                 disabled={renewing}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 transition-colors text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed"
+                className="flex min-w-[120px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-400 transition-colors hover:bg-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {renewed ? (
                   <CheckCircle2 className="w-3.5 h-3.5 animate-bounce" />
@@ -134,7 +134,7 @@ function ExpirationItem({ client, onRenew }: { client: Client; onRenew?: (id: st
           href={buildWhatsAppUrl(client)}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-green-500/10 text-green-400 hover:bg-green-500/20 transition-colors text-xs font-medium"
+          className="flex min-w-[120px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-green-500/10 px-3 py-1.5 text-xs font-medium text-green-400 transition-colors hover:bg-green-500/20"
         >
           <WhatsAppIcon className="w-3.5 h-3.5" />
           Avisar
