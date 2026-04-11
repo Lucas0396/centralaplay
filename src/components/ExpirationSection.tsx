@@ -1,4 +1,4 @@
-import { Client, getDaysUntilExpiration, formatDateBR, buildWhatsAppUrl, getRenewalPriority, PAYMENT_LINKS } from "@/types/client";
+import { Client, getDaysUntilExpiration, formatDateBR, buildWhatsAppUrl, getRenewalPriority, PAYMENT_LINKS, type MessagePhase } from "@/types/client";
 import { AlertTriangle, Clock, CalendarClock, RefreshCw, CheckCircle2, XCircle, MessageCircle, Gift } from "lucide-react";
 import { useState } from "react";
 import {
@@ -15,12 +15,6 @@ function WhatsAppIcon({ className }: { className?: string }) {
   );
 }
 
-function buildRemarketingUrl(client: Client): string {
-  const phone = client.phone.replace(/\D/g, "");
-  const link = client.linkPagamento || PAYMENT_LINKS[client.painel];
-  const message = `Olá ${client.name}\n\nVi que sua assinatura venceu recentemente 👀\n\nNão fique sem assistir sua programação favorita! Renove hoje mesmo 🔄\n\nPara renovar é bem simples, basta acessar o link de pagamento abaixo 👇🏻\n\n➡️ *LINK DE PAGAMENTO:* ${link}`;
-  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-}
 
 function buildRecuperarUrl(client: Client): string {
   const phone = client.phone.replace(/\D/g, "");
@@ -212,7 +206,7 @@ function ExpiredItem({ client, onRenew }: { client: Client; onRenew?: (id: strin
           </AlertDialog>
         )}
         <a
-          href={buildRemarketingUrl(client)}
+          href={buildWhatsAppUrl(client, "vencido")}
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 transition-colors text-xs font-medium"

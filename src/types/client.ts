@@ -135,38 +135,39 @@ export function calcularCustoSistema(painel: string | null, duracaoDias: number,
   return custoMensal * meses;
 }
 
-export type MessagePhase = "7days" | "3days" | "today" | "default";
+export type MessagePhase = "7dias" | "3dias" | "hoje" | "vencido";
 
 export function getMessagePhase(expirationDate: string): MessagePhase {
   const days = getDaysUntilExpiration(expirationDate);
-  if (days === 0) return "today";
-  if (days > 0 && days <= 3) return "3days";
-  if (days > 3 && days <= 7) return "7days";
-  return "default";
+  if (days < 0) return "vencido";
+  if (days === 0) return "hoje";
+  if (days <= 3) return "3dias";
+  return "7dias";
 }
 
-export function buildWhatsAppUrl(client: Client): string {
-  const paymentLink = client.linkPagamento || PAYMENT_LINKS[client.painel];
-  const vencimento = formatDateBR(client.expirationDate);
-  const phone = client.phone.replace(/\D/g, "");
-  const phase = getMessagePhase(client.expirationDate);
+export function gerarMensagemWhatsApp(client: Client, tipoAviso?: MessagePhase): string {
+  const link = client.linkPagamento || PAYMENT_LINKS[client.painel];
+  const nome = client.name;
+  const data = formatDateBR(client.expirationDate);
+  const fase = tipoAviso || getMessagePhase(client.expirationDate);
 
-  let message = "";
+  switch (fase) {
+    case "7dias":
+      return `Olá ${nome}\n\nPassando para avisar que sua assinatura vence em ${data}.\n\nPara evitar qualquer interrupção, você pode realizar a renovação pelo link abaixo:\n\n➡️ *LINK DE PAGAMENTO:* ${link}`;
 
-  switch (phase) {
-    case "7days":
-      message = `Olá ${client.name}\n\nPassando para avisar que sua assinatura vence em ${vencimento}.\n\nPara evitar qualquer interrupção, você pode realizar a renovação pelo link abaixo:\n\n➡️ *LINK DE PAGAMENTO:* ${paymentLink}`;
-      break;
-    case "3days":
-      message = `Olá ${client.name}\n\nSua assinatura está próximo do vencimento (${vencimento}).\n\nPara continuar utilizando normalmente, realize a renovação pelo link abaixo:\n\n➡️ *LINK DE PAGAMENTO:* ${paymentLink}`;
-      break;
-    case "today":
-      message = `Olá ${client.name}\n\nSua assinatura vence hoje.\n\nNão perca sua programação favorita! Renove seu plano pelo link abaixo:\n\n➡️ *LINK DE PAGAMENTO:* ${paymentLink}`;
-      break;
-    default:
-      message = `Olá ${client.name}\n\nSua assinatura vence em ${vencimento}.\n\nPara continuar sem interrupções, faça a renovação pelo link abaixo:\n\n➡️ *LINK DE PAGAMENTO:* ${paymentLink}`;
-      break;
+    case "3dias":
+      return `Olá ${nome}\n\nSua assinatura está próximo do vencimento (${data}).\n\nPara continuar utilizando normalmente, realize a renovação pelo link abaixo:\n\n➡️ *LINK DE PAGAMENTO:* ${link}`;
+
+    case "hoje":
+      return `Olá ${nome}\n\nSua assinatura vence hoje.\n\nNão perca sua programação favorita! Renove seu plano pelo link abaixo:\n\n➡️ *LINK DE PAGAMENTO:* ${link}`;
+
+    case "vencido":
+      return `Olá ${nome}\n\nVi que sua assinatura venceu recentemente 👀\n\nNão fique sem assistir sua programação favorita! Renove hoje mesmo 🔄\n\nPara renovar é bem simples, basta acessar o link de pagamento abaixo 👇🏻\n\n➡️ *LINK DE PAGAMENTO:* ${link}`;
   }
+}
 
+export function buildWhatsAppUrl(client: Client, tipoAviso?: MessagePhase): string {
+  const phone = client.phone.replace(/\D/g, "");
+  const message = gerarMensagemWhatsApp(client, tipoAviso);
   return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 }
