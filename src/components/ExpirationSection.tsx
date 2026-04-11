@@ -206,7 +206,7 @@ function ExpiredItem({ client, onRenew }: { client: Client; onRenew?: (id: strin
           </AlertDialog>
         )}
         <a
-          href={buildRemarketingUrl(client)}
+          href={buildWhatsAppUrl(client, "vencido")}
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 transition-colors text-xs font-medium"
