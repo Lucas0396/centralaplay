@@ -72,7 +72,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
           seen.add(c.id);
         }
       });
-      progressoAtual = 8; // Fixed manual override
+      progressoAtual = seen.size % CREDITOS_POR_CICLO;
       diasDesdeRecarga = Math.max(1, Math.floor(
         (today.getTime() - recargaDate.getTime()) / (1000 * 60 * 60 * 24)
       ));
