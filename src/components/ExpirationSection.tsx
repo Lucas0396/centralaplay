@@ -1,4 +1,4 @@
-import { Client, getDaysUntilExpiration, formatDateBR, buildWhatsAppUrl, getRenewalPriority, PAYMENT_LINKS } from "@/types/client";
+import { Client, getDaysUntilExpiration, formatDateBR, buildWhatsAppUrl, getRenewalPriority, PAYMENT_LINKS, type MessagePhase } from "@/types/client";
 import { AlertTriangle, Clock, CalendarClock, RefreshCw, CheckCircle2, XCircle, MessageCircle, Gift } from "lucide-react";
 import { useState } from "react";
 import {
