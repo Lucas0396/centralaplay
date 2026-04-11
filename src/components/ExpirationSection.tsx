@@ -18,7 +18,7 @@ function WhatsAppIcon({ className }: { className?: string }) {
 function buildRemarketingUrl(client: Client): string {
   const phone = client.phone.replace(/\D/g, "");
   const link = client.linkPagamento || PAYMENT_LINKS[client.painel];
-  const message = `Olá ${client.name}\n\nVi que sua assinatura venceu recentemente 👀\n\nNão fique sem assistir sua programação favorita! Renove hoje mesmo 🔄\n\nPara renovar é bem simples, basta acessar o link abaixo 👇🏻\n\n➡️ *LINK DE PAGAMENTO:* ${link}`;
+  const message = `Olá ${client.name}\n\nVi que sua assinatura venceu recentemente 👀\n\nNão fique sem assistir sua programação favorita! Renove hoje mesmo 🔄\n\nPara renovar é bem simples, basta acessar o link de pagamento abaixo 👇🏻\n\n➡️ *LINK DE PAGAMENTO:* ${link}`;
   return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 }
 
