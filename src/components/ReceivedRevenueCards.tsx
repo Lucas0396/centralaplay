@@ -11,8 +11,7 @@ interface ReceivedRevenueCardsProps {
   clients: Client[];
 }
 
-const descriptions: Record<string, string> = {
-  "Recebido Hoje": "Pagamentos confirmados hoje",
+const defaultDescriptions: Record<string, string> = {
   "Recebido 7 dias": "Últimos 7 dias corridos",
   "Recebido Mês": "Total recebido no mês atual",
   "Caixa Bruto": "Total bruto recebido no mês",
@@ -41,12 +40,12 @@ export function ReceivedRevenueCards({ payments, clients }: ReceivedRevenueCards
   sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
   const sevenDaysAgoStr = sevenDaysAgo.toISOString().split("T")[0];
 
-  const receitaHoje = payments
-    .filter((p) => {
-      const d = p.dataPagamento.replace(" ", "T").split("T")[0];
-      return d === todayStr;
-    })
-    .reduce((sum, p) => sum + p.valorPago, 0);
+  const pagamentosHoje = payments.filter((p) => {
+    const d = p.dataPagamento.replace(" ", "T").split("T")[0];
+    return d === todayStr;
+  });
+  const receitaHoje = pagamentosHoje.reduce((sum, p) => sum + p.valorPago, 0);
+  const quantidadeHoje = pagamentosHoje.length;
 
   const receitaSemana = payments
     .filter((p) => {
@@ -71,18 +70,22 @@ export function ReceivedRevenueCards({ payments, clients }: ReceivedRevenueCards
 
   const caixaLiquido = caixaBruto - custoTotalMes;
 
+  const descricaoHoje = quantidadeHoje > 0
+    ? `${quantidadeHoje} pagamento${quantidadeHoje !== 1 ? "s" : ""} confirmado${quantidadeHoje !== 1 ? "s" : ""} hoje`
+    : "Nenhum pagamento hoje";
+
   const cards = [
-    { label: "Recebido Hoje", value: receitaHoje, icon: BadgeCheck, color: "text-emerald-400", bg: "bg-emerald-400/10 border-emerald-400/20", clickable: false },
-    { label: "Recebido 7 dias", value: receitaSemana, icon: CalendarCheck, color: "text-teal-400", bg: "bg-teal-400/10 border-teal-400/20", clickable: false },
-    { label: "Recebido Mês", value: receitaMes, icon: CalendarRange, color: "text-cyan-400", bg: "bg-cyan-400/10 border-cyan-400/20", clickable: false },
-    { label: "Caixa Bruto", value: caixaBruto, icon: Wallet, color: "text-blue-400", bg: "bg-blue-400/10 border-blue-400/20", clickable: false },
-    { label: "Caixa Líquido", value: caixaLiquido, icon: PiggyBank, color: "text-violet-400", bg: "bg-violet-400/10 border-violet-400/20", clickable: true },
+    { label: "Recebido Hoje", value: receitaHoje, icon: BadgeCheck, color: "text-emerald-400", bg: "bg-emerald-400/10 border-emerald-400/20", clickable: false, desc: descricaoHoje },
+    { label: "Recebido 7 dias", value: receitaSemana, icon: CalendarCheck, color: "text-teal-400", bg: "bg-teal-400/10 border-teal-400/20", clickable: false, desc: defaultDescriptions["Recebido 7 dias"] },
+    { label: "Recebido Mês", value: receitaMes, icon: CalendarRange, color: "text-cyan-400", bg: "bg-cyan-400/10 border-cyan-400/20", clickable: false, desc: defaultDescriptions["Recebido Mês"] },
+    { label: "Caixa Bruto", value: caixaBruto, icon: Wallet, color: "text-blue-400", bg: "bg-blue-400/10 border-blue-400/20", clickable: false, desc: defaultDescriptions["Caixa Bruto"] },
+    { label: "Caixa Líquido", value: caixaLiquido, icon: PiggyBank, color: "text-violet-400", bg: "bg-violet-400/10 border-violet-400/20", clickable: true, desc: defaultDescriptions["Caixa Líquido"] },
   ];
 
   return (
     <>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        {cards.map(({ label, value, icon: Icon, color, bg, clickable }) => (
+        {cards.map(({ label, value, icon: Icon, color, bg, clickable, desc }) => (
           <div
             key={label}
             onClick={clickable ? () => setShowLiquidoModal(true) : undefined}
@@ -97,7 +100,7 @@ export function ReceivedRevenueCards({ payments, clients }: ReceivedRevenueCards
                 <AnimatedValue value={value} />
               </p>
               <p className="text-muted-foreground text-[10px] mt-0.5 leading-tight">
-                {descriptions[label]}
+                {desc}
                 {clickable && " • Clique para detalhes"}
               </p>
             </div>
