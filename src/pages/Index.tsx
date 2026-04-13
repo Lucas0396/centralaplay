@@ -82,6 +82,7 @@ const Index = () => {
 
   const handleDelete = async (id: string) => {
     await deleteClient(id);
+    refetchPayments();
     toast.success("Cliente excluído com sucesso");
   };
 
