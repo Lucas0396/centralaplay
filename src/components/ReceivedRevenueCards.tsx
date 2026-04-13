@@ -26,10 +26,10 @@ function getPaymentDuracaoDias(p: Payment): number {
   return 31;
 }
 
-// Converte uma data de pagamento para string YYYY-MM-DD no fuso do Brasil
-function toDateBrazil(dateStr: string): string {
-  const d = new Date(dateStr.replace(" ", "T"));
-  return d.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }); // en-CA = YYYY-MM-DD
+// Extrai a parte YYYY-MM-DD da string de data (sem converter timezone)
+// O campo data_pagamento já armazena o dia correto do pagamento
+function extractDatePart(dateStr: string): string {
+  return dateStr.replace(" ", "T").split("T")[0];
 }
 
 function getTodayBrazil(): { todayStr: string; currentMonth: number; currentYear: number } {
@@ -51,15 +51,15 @@ export function ReceivedRevenueCards({ payments, clients }: ReceivedRevenueCards
   sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
   const sevenDaysAgoStr = sevenDaysAgo.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
 
-  // Recalcular SEMPRE do zero - pagamentos de hoje
-  const pagamentosHoje = payments.filter((p) => toDateBrazil(p.dataPagamento) === todayStr);
+  // Recalcular SEMPRE do zero - filter() pega TODOS os pagamentos de hoje
+  const pagamentosHoje = payments.filter((p) => extractDatePart(p.dataPagamento) === todayStr);
   const receitaHoje = pagamentosHoje.reduce((sum, p) => sum + p.valorPago, 0);
   const quantidadeHoje = pagamentosHoje.length;
 
   // Recalcular do zero - últimos 7 dias
   const receitaSemana = payments
     .filter((p) => {
-      const d = toDateBrazil(p.dataPagamento);
+      const d = extractDatePart(p.dataPagamento);
       return d >= sevenDaysAgoStr && d <= todayStr;
     })
     .reduce((sum, p) => sum + p.valorPago, 0);
