@@ -26,30 +26,40 @@ function getPaymentDuracaoDias(p: Payment): number {
   return 31;
 }
 
+// Converte uma data de pagamento para string YYYY-MM-DD no fuso do Brasil
+function toDateBrazil(dateStr: string): string {
+  const d = new Date(dateStr.replace(" ", "T"));
+  return d.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }); // en-CA = YYYY-MM-DD
+}
+
+function getTodayBrazil(): { todayStr: string; currentMonth: number; currentYear: number } {
+  const now = new Date();
+  const todayStr = now.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  const [y, m] = todayStr.split("-").map(Number);
+  return { todayStr, currentMonth: m - 1, currentYear: y };
+}
+
 export function ReceivedRevenueCards({ payments, clients }: ReceivedRevenueCardsProps) {
   const [showLiquidoModal, setShowLiquidoModal] = useState(false);
 
   const clientsMap = new Map(clients.map((c) => [c.id, c]));
 
-  const today = new Date();
-  const todayStr = today.toISOString().split("T")[0];
-  const currentMonth = today.getMonth();
-  const currentYear = today.getFullYear();
+  const { todayStr, currentMonth, currentYear } = getTodayBrazil();
 
-  const sevenDaysAgo = new Date(today);
+  // 7 dias atrás no fuso do Brasil
+  const sevenDaysAgo = new Date();
   sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-  const sevenDaysAgoStr = sevenDaysAgo.toISOString().split("T")[0];
+  const sevenDaysAgoStr = sevenDaysAgo.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
 
-  const pagamentosHoje = payments.filter((p) => {
-    const d = p.dataPagamento.replace(" ", "T").split("T")[0];
-    return d === todayStr;
-  });
+  // Recalcular SEMPRE do zero - pagamentos de hoje
+  const pagamentosHoje = payments.filter((p) => toDateBrazil(p.dataPagamento) === todayStr);
   const receitaHoje = pagamentosHoje.reduce((sum, p) => sum + p.valorPago, 0);
   const quantidadeHoje = pagamentosHoje.length;
 
+  // Recalcular do zero - últimos 7 dias
   const receitaSemana = payments
     .filter((p) => {
-      const d = p.dataPagamento.replace(" ", "T").split("T")[0];
+      const d = toDateBrazil(p.dataPagamento);
       return d >= sevenDaysAgoStr && d <= todayStr;
     })
     .reduce((sum, p) => sum + p.valorPago, 0);
