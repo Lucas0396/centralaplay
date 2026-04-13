@@ -11,8 +11,7 @@ interface ReceivedRevenueCardsProps {
   clients: Client[];
 }
 
-const descriptions: Record<string, string> = {
-  "Recebido Hoje": "Pagamentos confirmados hoje",
+const defaultDescriptions: Record<string, string> = {
   "Recebido 7 dias": "Últimos 7 dias corridos",
   "Recebido Mês": "Total recebido no mês atual",
   "Caixa Bruto": "Total bruto recebido no mês",
