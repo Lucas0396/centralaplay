@@ -50,7 +50,7 @@ export function ReceivedRevenueCards({ payments, clients }: ReceivedRevenueCards
 
   const receitaSemana = payments
     .filter((p) => {
-      const d = p.dataPagamento.split("T")[0];
+      const d = p.dataPagamento.replace(" ", "T").split("T")[0];
       return d >= sevenDaysAgoStr && d <= todayStr;
     })
     .reduce((sum, p) => sum + p.valorPago, 0);
