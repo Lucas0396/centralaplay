@@ -65,7 +65,7 @@ export function ReceivedRevenueCards({ payments, clients }: ReceivedRevenueCards
     .reduce((sum, p) => sum + p.valorPago, 0);
 
   const pagamentosMes = payments.filter((p) => {
-    const d = toDateBrazil(p.dataPagamento);
+    const d = extractDatePart(p.dataPagamento);
     const [y, m] = d.split("-").map(Number);
     return y === currentYear && (m - 1) === currentMonth;
   });
