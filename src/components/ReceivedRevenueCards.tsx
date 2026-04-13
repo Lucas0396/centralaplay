@@ -42,12 +42,15 @@ export function ReceivedRevenueCards({ payments, clients }: ReceivedRevenueCards
   const sevenDaysAgoStr = sevenDaysAgo.toISOString().split("T")[0];
 
   const receitaHoje = payments
-    .filter((p) => p.dataPagamento.split("T")[0] === todayStr)
+    .filter((p) => {
+      const d = p.dataPagamento.replace(" ", "T").split("T")[0];
+      return d === todayStr;
+    })
     .reduce((sum, p) => sum + p.valorPago, 0);
 
   const receitaSemana = payments
     .filter((p) => {
-      const d = p.dataPagamento.split("T")[0];
+      const d = p.dataPagamento.replace(" ", "T").split("T")[0];
       return d >= sevenDaysAgoStr && d <= todayStr;
     })
     .reduce((sum, p) => sum + p.valorPago, 0);
