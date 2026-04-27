@@ -254,7 +254,8 @@ export function useClients() {
         user_id: user?.id,
         valor_pago: client.valorPlano || 0,
         status: "pago",
-        data_pagamento: today,
+        // Armazena com o dia correto no Brasil (meio-dia para evitar drift de timezone)
+        data_pagamento: `${today}T12:00:00-03:00`,
         painel: client.painel,
         plano: PLAN_TO_DB[client.plan] || client.plan,
       });
