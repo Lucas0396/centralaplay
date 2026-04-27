@@ -221,7 +221,8 @@ export function useClients() {
   const renewClient = useCallback(async (id: string) => {
     const client = clients.find((c) => c.id === id);
     if (!client) return;
-    const today = new Date().toISOString().split("T")[0];
+    // Usa fuso horário do Brasil para "hoje", evitando que pagamentos noturnos caiam no dia seguinte (UTC)
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
     const duracaoDias = client.duracaoDias || 31;
 
     // If expiration is still in the future, add remaining days to the new plan duration
