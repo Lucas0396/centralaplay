@@ -158,15 +158,17 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
     if (closingRef.current) return;
     closingRef.current = true;
     try {
+      const vendas = stats.progressoAtual;
+      const lucroProporcional = vendas * LUCRO_POR_VENDA;
       await onCloseRecharge(
         stats.cicloAtual.id,
-        stats.progressoAtual,
+        vendas,
         stats.diasDesdeRecarga,
         0,
         INVESTIMENTO_POR_CICLO,
-        LUCRO_POR_CICLO
+        lucroProporcional
       );
-      toast.success("✅ Ciclo fechado com sucesso!", { duration: 3000 });
+      toast.success(`✅ Ciclo fechado: ${vendas} × R$ ${LUCRO_POR_VENDA} = R$ ${lucroProporcional.toLocaleString("pt-BR")}`, { duration: 3000 });
       await onAddRecharge();
       setManualCurrent(null);
       setManualTotal(null);
@@ -227,7 +229,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
           <div>
             <h3 className="text-sm font-bold text-foreground uppercase tracking-widest">⚡ Controle de Ciclo — UniTV</h3>
             <p className="text-muted-foreground text-[10px]">
-              {CREDITOS_POR_CICLO} clientes = 1 ciclo · Lucro fixo: R$ {LUCRO_POR_CICLO}/ciclo
+              {CREDITOS_POR_CICLO} clientes = 1 ciclo · Lucro proporcional: R$ {LUCRO_POR_VENDA}/venda
             </p>
           </div>
         </div>
@@ -260,7 +262,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
                   </AlertDialogTitle>
                   <AlertDialogDescription>
                     {isReady
-                      ? `O ciclo será fechado com lucro de R$ ${LUCRO_POR_CICLO}. Um novo ciclo será iniciado automaticamente.`
+                      ? `O ciclo será fechado com lucro de R$ ${(stats.progressoAtual * LUCRO_POR_VENDA).toLocaleString("pt-BR")} (${stats.progressoAtual} × R$ ${LUCRO_POR_VENDA}). Um novo ciclo será iniciado automaticamente.`
                       : `Você tem ${stats.progressoAtual} de ${stats.totalCiclo} clientes necessários. Para fechar incompleto, use o botão "Fechar ciclo".`}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
@@ -505,7 +507,10 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
                 const [m, y] = monthKey.split("/").map(Number);
                 const monthName = `${MONTH_NAMES[m]} ${y}`;
                 const cycles = groupedHistory[monthKey];
-                const totalMonth = cycles.length * LUCRO_POR_CICLO;
+                const totalMonth = cycles.reduce(
+                  (sum, r) => sum + (Number(r.lucro) || r.vendasNoCiclo * LUCRO_POR_VENDA),
+                  0
+                );
                 return (
                   <div key={monthKey} className="bg-muted/10 border border-border rounded-lg overflow-hidden">
                     <div className="flex items-center justify-between px-3 py-2 bg-muted/20 border-b border-border">
@@ -518,27 +523,32 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
                       </div>
                     </div>
                     <div className="divide-y divide-border">
-                      {cycles.map((r, idx) => (
-                        <div key={r.id} className="flex items-center justify-between px-3 py-2.5">
-                          <div className="flex items-center gap-2">
-                            <span className="w-5 h-5 rounded-full bg-violet-400/20 text-violet-400 text-[10px] flex items-center justify-center font-bold">
-                              {idx + 1}
-                            </span>
-                            <div className="flex flex-col">
-                              <span className="text-xs text-foreground font-medium">Ciclo {idx + 1}</span>
-                              {r.dataFechamento && (
-                                <span className="text-[10px] text-muted-foreground">{formatDateBR(r.dataFechamento)}</span>
-                              )}
+                      {cycles.map((r, idx) => {
+                        const lucroCiclo = Number(r.lucro) || r.vendasNoCiclo * LUCRO_POR_VENDA;
+                        return (
+                          <div key={r.id} className="flex items-center justify-between px-3 py-2.5">
+                            <div className="flex items-center gap-2">
+                              <span className="w-5 h-5 rounded-full bg-violet-400/20 text-violet-400 text-[10px] flex items-center justify-center font-bold">
+                                {idx + 1}
+                              </span>
+                              <div className="flex flex-col">
+                                <span className="text-xs text-foreground font-medium">Ciclo {idx + 1}</span>
+                                {r.dataFechamento && (
+                                  <span className="text-[10px] text-muted-foreground">{formatDateBR(r.dataFechamento)}</span>
+                                )}
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-[10px] text-muted-foreground">
+                                {r.vendasNoCiclo} cliente{r.vendasNoCiclo !== 1 ? "s" : ""} × R$ {LUCRO_POR_VENDA}
+                              </span>
+                              <span className="text-xs font-bold text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded-md">
+                                R$ {lucroCiclo.toLocaleString("pt-BR")}
+                              </span>
                             </div>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-[10px] text-muted-foreground">{r.vendasNoCiclo} clientes</span>
-                            <span className="text-xs font-bold text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded-md">
-                              R$ {LUCRO_POR_CICLO}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 );
