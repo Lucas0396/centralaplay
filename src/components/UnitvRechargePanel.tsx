@@ -262,7 +262,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
                   </AlertDialogTitle>
                   <AlertDialogDescription>
                     {isReady
-                      ? `O ciclo será fechado com lucro de R$ ${LUCRO_POR_CICLO}. Um novo ciclo será iniciado automaticamente.`
+                      ? `O ciclo será fechado com lucro de R$ ${(stats.progressoAtual * LUCRO_POR_VENDA).toLocaleString("pt-BR")} (${stats.progressoAtual} × R$ ${LUCRO_POR_VENDA}). Um novo ciclo será iniciado automaticamente.`
                       : `Você tem ${stats.progressoAtual} de ${stats.totalCiclo} clientes necessários. Para fechar incompleto, use o botão "Fechar ciclo".`}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
