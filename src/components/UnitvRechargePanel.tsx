@@ -158,15 +158,17 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
     if (closingRef.current) return;
     closingRef.current = true;
     try {
+      const vendas = stats.progressoAtual;
+      const lucroProporcional = vendas * LUCRO_POR_VENDA;
       await onCloseRecharge(
         stats.cicloAtual.id,
-        stats.progressoAtual,
+        vendas,
         stats.diasDesdeRecarga,
         0,
         INVESTIMENTO_POR_CICLO,
-        LUCRO_POR_CICLO
+        lucroProporcional
       );
-      toast.success("✅ Ciclo fechado com sucesso!", { duration: 3000 });
+      toast.success(`✅ Ciclo fechado: ${vendas} × R$ ${LUCRO_POR_VENDA} = R$ ${lucroProporcional.toLocaleString("pt-BR")}`, { duration: 3000 });
       await onAddRecharge();
       setManualCurrent(null);
       setManualTotal(null);
