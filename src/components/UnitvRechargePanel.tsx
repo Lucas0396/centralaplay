@@ -341,21 +341,74 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
       <div className="p-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
         {/* Progress */}
         <ExplainableCard
-          explanation="Quantidade de clientes UnitTV cadastrados desde a última recarga. Ao atingir 10, o botão 'Registrar Recarga' libera o fechamento manual."
+          explanation="Quantidade de clientes UnitTV cadastrados desde a última recarga. Você pode editar manualmente o valor atual e o total clicando no ícone de lápis."
           className={`border rounded-lg p-4 flex flex-col gap-1 col-span-2 sm:col-span-1 ${
             isReady
               ? "bg-emerald-400/10 border-emerald-400/30"
               : "bg-violet-400/5 border-violet-400/20"
           }`}
         >
-          <div className={`flex items-center gap-2 text-[11px] uppercase tracking-wider font-medium ${isReady ? "text-emerald-400" : "text-violet-400"}`}>
-            <Battery className="w-3.5 h-3.5" />
-            Progresso
+          <div className={`flex items-center justify-between gap-2 text-[11px] uppercase tracking-wider font-medium ${isReady ? "text-emerald-400" : "text-violet-400"}`}>
+            <span className="flex items-center gap-2">
+              <Battery className="w-3.5 h-3.5" />
+              Progresso
+            </span>
+            {stats.cicloAtual && !editingProgress && (
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); setEditingProgress(true); }}
+                className="text-muted-foreground hover:text-foreground transition-colors"
+                title="Editar progresso"
+              >
+                <Pencil className="w-3 h-3" />
+              </button>
+            )}
           </div>
-          <p className={`text-2xl font-bold ${isReady ? "text-emerald-400" : "text-foreground"}`}>
-            {stats.cicloAtual ? `${stats.progressoAtual}/${CREDITOS_POR_CICLO}` : "—"}
-          </p>
-          {stats.cicloAtual && (
+
+          {editingProgress ? (
+            <div className="flex flex-col gap-2 mt-1" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-center gap-1">
+                <input
+                  type="number"
+                  min={0}
+                  value={editCurrent}
+                  onChange={(e) => setEditCurrent(e.target.value)}
+                  className="w-14 h-8 px-2 text-sm font-bold rounded-md bg-background border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-violet-400"
+                />
+                <span className="text-foreground font-bold">/</span>
+                <input
+                  type="number"
+                  min={1}
+                  value={editTotal}
+                  onChange={(e) => setEditTotal(e.target.value)}
+                  className="w-14 h-8 px-2 text-sm font-bold rounded-md bg-background border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-violet-400"
+                />
+                <button
+                  type="button"
+                  onClick={saveProgressEdit}
+                  className="ml-1 w-7 h-7 flex items-center justify-center rounded-md bg-emerald-500 hover:bg-emerald-400 text-white transition-colors"
+                  title="Salvar"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingProgress(false)}
+                  className="w-7 h-7 flex items-center justify-center rounded-md bg-muted hover:bg-muted/70 text-muted-foreground transition-colors"
+                  title="Cancelar"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <p className="text-[10px] text-muted-foreground">Edite o valor atual e o total do ciclo</p>
+            </div>
+          ) : (
+            <p className={`text-2xl font-bold ${isReady ? "text-emerald-400" : "text-foreground"}`}>
+              {stats.cicloAtual ? `${stats.progressoAtual}/${stats.totalCiclo}` : "—"}
+            </p>
+          )}
+
+          {stats.cicloAtual && !editingProgress && (
             <>
               <div className="w-full bg-muted/30 rounded-full h-2 mt-1">
                 <div
@@ -366,6 +419,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
               <p className="text-[10px] text-muted-foreground">
                 {stats.diasDesdeRecarga} dia{stats.diasDesdeRecarga !== 1 ? "s" : ""} de ciclo
                 {isReady && " · ✅ Pronto!"}
+                {(manualCurrent !== null || manualTotal !== null) && " · editado"}
               </p>
             </>
           )}
