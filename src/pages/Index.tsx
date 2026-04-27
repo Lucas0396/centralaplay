@@ -14,10 +14,11 @@ import { Client, getClientStatus, getRenewalPriority } from "@/types/client";
 import { RevenueTrend } from "@/components/RevenueTrend";
 import { LiveProjectionCard } from "@/components/LiveProjectionCard";
 import { UnitvRechargePanel } from "@/components/UnitvRechargePanel";
-import { Plus, Search, Tv2, Filter, LogOut, Loader2, BarChart3 } from "lucide-react";
+import { Plus, Search, Tv2, Filter, LogOut, Loader2, BarChart3, Menu, LayoutDashboard, Wallet, RefreshCw, Users, CalendarClock, X } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { toast } from "sonner";
 
 type FilterStatus = "all" | "active" | "expiring" | "expired";
