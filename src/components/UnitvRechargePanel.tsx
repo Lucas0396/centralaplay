@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Recharge } from "@/hooks/useRecharges";
 import { Client } from "@/types/client";
 import { AnimatedValue } from "@/components/AnimatedValue";
@@ -11,6 +11,7 @@ import {
 import {
   Battery, Repeat, TrendingUp, DollarSign,
   Zap, CalendarDays, ChevronDown, ChevronUp, RefreshCw, ShoppingCart,
+  Lock, Pencil, Check, X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { formatDateBR } from "@/types/client";
@@ -53,15 +54,21 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
   const closingRef = useRef(false);
   const [historyOpen, setHistoryOpen] = useState(false);
 
+  // Manual override of progress (current/total). null = use computed value.
+  const [manualCurrent, setManualCurrent] = useState<number | null>(null);
+  const [manualTotal, setManualTotal] = useState<number | null>(null);
+  const [editingProgress, setEditingProgress] = useState(false);
+  const [editCurrent, setEditCurrent] = useState("");
+  const [editTotal, setEditTotal] = useState("");
+
   const stats = useMemo(() => {
     const cicloAtual = recharges.find((r) => !r.cicloFechado);
 
-    let progressoAtual = 0;
+    let progressoCalculado = 0;
     let diasDesdeRecarga = 0;
 
     if (cicloAtual) {
       const recargaDate = new Date(cicloAtual.dataRecarga + "T00:00:00");
-      // Count unique UniTV clients created OR renewed since the recharge date
       const seen = new Set<string>();
       clients.forEach((c) => {
         const painel = c.painel?.toUpperCase() ?? "UNITV";
@@ -72,17 +79,19 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
           seen.add(c.id);
         }
       });
-      progressoAtual = seen.size % CREDITOS_POR_CICLO;
+      progressoCalculado = seen.size % CREDITOS_POR_CICLO;
       diasDesdeRecarga = Math.max(1, Math.floor(
         (today.getTime() - recargaDate.getTime()) / (1000 * 60 * 60 * 24)
       ));
     }
 
+    const totalCiclo = manualTotal ?? CREDITOS_POR_CICLO;
+    const progressoAtual = manualCurrent ?? progressoCalculado;
+
     const ciclosFechadosMes = recharges.filter(
       (r) => r.cicloFechado && r.mesReferencia === currentMonth && r.anoReferencia === currentYear
     );
 
-    // Real-time profit: ALL UNITV clients registered this month × R$23/sale
     const totalVendasMes = clients.filter((c) => {
       const painel = c.painel?.toUpperCase() ?? "UNITV";
       if (painel !== "UNITV") return false;
@@ -102,6 +111,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
     return {
       cicloAtual,
       progressoAtual,
+      totalCiclo,
       diasDesdeRecarga,
       ciclosFechados: ciclosFechadosMes.length,
       totalVendasMes,
@@ -109,16 +119,38 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
       projecaoAnual,
       mediaDias,
     };
-  }, [recharges, clients, currentMonth, currentYear]);
+  }, [recharges, clients, currentMonth, currentYear, manualCurrent, manualTotal]);
 
-  const handleCloseRecharge = async () => {
-    if (!stats.cicloAtual) {
-      toast.error("Nenhum ciclo aberto para fechar.");
+  // Initialize edit fields when opening editor
+  useEffect(() => {
+    if (editingProgress) {
+      setEditCurrent(String(stats.progressoAtual));
+      setEditTotal(String(stats.totalCiclo));
+    }
+  }, [editingProgress]);
+
+  const saveProgressEdit = () => {
+    const cur = parseInt(editCurrent, 10);
+    const tot = parseInt(editTotal, 10);
+    if (isNaN(cur) || isNaN(tot) || cur < 0 || tot < 1 || cur > tot) {
+      toast.error("Valores inválidos. O atual deve ser ≥ 0 e ≤ total.");
       return;
     }
-    if (stats.progressoAtual < CREDITOS_POR_CICLO) {
+    setManualCurrent(cur);
+    setManualTotal(tot);
+    setEditingProgress(false);
+    toast.success(`Progresso atualizado: ${cur}/${tot}`);
+  };
+
+  // "Registrar Recarga" — only when ciclo completo
+  const handleRegistrarRecarga = async () => {
+    if (!stats.cicloAtual) {
+      await onAddRecharge();
+      return;
+    }
+    if (stats.progressoAtual < stats.totalCiclo) {
       toast.warning(
-        `Você ainda não completou ${CREDITOS_POR_CICLO} vendas para registrar a recarga. (${stats.progressoAtual}/${CREDITOS_POR_CICLO})`,
+        `Você ainda não completou ${stats.totalCiclo} vendas. (${stats.progressoAtual}/${stats.totalCiclo})`,
         { duration: 4000 }
       );
       return;
@@ -136,6 +168,39 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
       );
       toast.success("✅ Ciclo fechado com sucesso!", { duration: 3000 });
       await onAddRecharge();
+      setManualCurrent(null);
+      setManualTotal(null);
+    } finally {
+      closingRef.current = false;
+    }
+  };
+
+  // "Fechar Ciclo" manual — fecha mesmo incompleto, lucro proporcional
+  const handleFecharCicloManual = async () => {
+    if (!stats.cicloAtual) {
+      toast.error("Nenhum ciclo aberto para fechar.");
+      return;
+    }
+    if (closingRef.current) return;
+    closingRef.current = true;
+    try {
+      const vendas = stats.progressoAtual;
+      const lucroProporcional = vendas * LUCRO_POR_VENDA;
+      await onCloseRecharge(
+        stats.cicloAtual.id,
+        vendas,
+        stats.diasDesdeRecarga,
+        0,
+        INVESTIMENTO_POR_CICLO,
+        lucroProporcional
+      );
+      toast.success(
+        `🔒 Ciclo fechado: ${vendas} venda${vendas !== 1 ? "s" : ""} · R$ ${lucroProporcional.toLocaleString("pt-BR")}`,
+        { duration: 3500 }
+      );
+      await onAddRecharge();
+      setManualCurrent(null);
+      setManualTotal(null);
     } finally {
       closingRef.current = false;
     }
@@ -148,8 +213,8 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
     return yb !== ya ? yb - ya : mb - ma;
   });
 
-  const progressPct = Math.min((stats.progressoAtual / CREDITOS_POR_CICLO) * 100, 100);
-  const isReady = stats.progressoAtual >= CREDITOS_POR_CICLO;
+  const progressPct = Math.min((stats.progressoAtual / stats.totalCiclo) * 100, 100);
+  const isReady = stats.progressoAtual >= stats.totalCiclo;
 
   return (
     <div className="card-gradient border border-border rounded-xl overflow-hidden animate-fade-in">
@@ -167,96 +232,183 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
           </div>
         </div>
 
-        {/* Action button */}
-        {stats.cicloAtual ? (
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <button
-                className={`
-                  relative flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold
-                  transition-all duration-150 cursor-pointer select-none
-                  shadow-md hover:shadow-lg active:scale-95
-                  ${isReady
-                    ? "bg-emerald-500 hover:bg-emerald-400 text-white shadow-emerald-500/30"
-                    : "bg-violet-600 hover:bg-violet-500 text-white shadow-violet-600/30"
-                  }
-                `}
-              >
-                <RefreshCw className="w-4 h-4" />
-                Registrar Recarga
-                {isReady && (
-                  <span className="absolute -top-1.5 -right-1.5 w-3 h-3 rounded-full bg-emerald-300 animate-ping" />
-                )}
-              </button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>
-                  {isReady ? "Registrar Recarga e fechar ciclo?" : "Ciclo incompleto"}
-                </AlertDialogTitle>
-                <AlertDialogDescription>
-                  {isReady
-                    ? `O ciclo será fechado com lucro de R$ ${LUCRO_POR_CICLO}. Um novo ciclo será iniciado automaticamente.`
-                    : `Você tem ${stats.progressoAtual} de ${CREDITOS_POR_CICLO} clientes necessários. Ainda não é possível registrar a recarga.`}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                {isReady && (
-                  <AlertDialogAction onClick={handleCloseRecharge}>
-                    Confirmar Recarga
+        {/* Action buttons (lado a lado) */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {/* Registrar Recarga — VERDE */}
+          {stats.cicloAtual ? (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <button
+                  className="
+                    relative flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold
+                    transition-all duration-150 cursor-pointer select-none
+                    shadow-md hover:shadow-lg active:scale-95
+                    bg-emerald-500 hover:bg-emerald-400 text-white shadow-emerald-500/30
+                  "
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  Registrar Recarga
+                  {isReady && (
+                    <span className="absolute -top-1.5 -right-1.5 w-3 h-3 rounded-full bg-emerald-300 animate-ping" />
+                  )}
+                </button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>
+                    {isReady ? "Registrar Recarga e fechar ciclo?" : "Ciclo incompleto"}
+                  </AlertDialogTitle>
+                  <AlertDialogDescription>
+                    {isReady
+                      ? `O ciclo será fechado com lucro de R$ ${LUCRO_POR_CICLO}. Um novo ciclo será iniciado automaticamente.`
+                      : `Você tem ${stats.progressoAtual} de ${stats.totalCiclo} clientes necessários. Para fechar incompleto, use o botão "Fechar ciclo".`}
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  {isReady && (
+                    <AlertDialogAction onClick={handleRegistrarRecarga}>
+                      Confirmar Recarga
+                    </AlertDialogAction>
+                  )}
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          ) : (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <button className="
+                  flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400
+                  text-white text-sm font-bold shadow-md shadow-emerald-500/30
+                  hover:shadow-lg transition-all duration-150 active:scale-95 cursor-pointer
+                ">
+                  <RefreshCw className="w-4 h-4" />
+                  Registrar Recarga
+                </button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Registrar Recarga de Créditos</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Isso iniciará um novo ciclo. Os próximos {CREDITOS_POR_CICLO} clientes UniTV cadastrados serão contados.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction onClick={onAddRecharge}>Confirmar Recarga</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+
+          {/* Fechar Ciclo — ROXO (manual, qualquer quantidade) */}
+          {stats.cicloAtual && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <button className="
+                  flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500
+                  text-white text-sm font-bold shadow-md shadow-violet-600/30
+                  hover:shadow-lg transition-all duration-150 active:scale-95 cursor-pointer
+                ">
+                  <Lock className="w-4 h-4" />
+                  Fechar ciclo
+                </button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Fechar ciclo manualmente?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    O ciclo será fechado com {stats.progressoAtual} venda{stats.progressoAtual !== 1 ? "s" : ""}.
+                    {" "}Um lucro proporcional de{" "}
+                    <strong>R$ {(stats.progressoAtual * LUCRO_POR_VENDA).toLocaleString("pt-BR")}</strong>
+                    {" "}({stats.progressoAtual} × R$ {LUCRO_POR_VENDA}) será adicionado ao Lucro do mês
+                    e ao histórico financeiro. Um novo ciclo será iniciado automaticamente.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleFecharCicloManual}>
+                    Confirmar fechamento
                   </AlertDialogAction>
-                )}
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        ) : (
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <button className="
-                flex items-center gap-2 px-5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500
-                text-white text-sm font-bold shadow-md shadow-violet-600/30
-                hover:shadow-lg transition-all duration-150 active:scale-95 cursor-pointer
-              ">
-                <RefreshCw className="w-4 h-4" />
-                Registrar Recarga
-              </button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Registrar Recarga de Créditos</AlertDialogTitle>
-                <AlertDialogDescription>
-                  Isso iniciará um novo ciclo. Os próximos {CREDITOS_POR_CICLO} clientes UniTV cadastrados serão contados.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                <AlertDialogAction onClick={onAddRecharge}>Confirmar Recarga</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        )}
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+        </div>
       </div>
 
       {/* KPI Cards */}
       <div className="p-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
         {/* Progress */}
         <ExplainableCard
-          explanation="Quantidade de clientes UnitTV cadastrados desde a última recarga. Ao atingir 10, o botão 'Registrar Recarga' libera o fechamento manual."
+          explanation="Quantidade de clientes UnitTV cadastrados desde a última recarga. Você pode editar manualmente o valor atual e o total clicando no ícone de lápis."
           className={`border rounded-lg p-4 flex flex-col gap-1 col-span-2 sm:col-span-1 ${
             isReady
               ? "bg-emerald-400/10 border-emerald-400/30"
               : "bg-violet-400/5 border-violet-400/20"
           }`}
         >
-          <div className={`flex items-center gap-2 text-[11px] uppercase tracking-wider font-medium ${isReady ? "text-emerald-400" : "text-violet-400"}`}>
-            <Battery className="w-3.5 h-3.5" />
-            Progresso
+          <div className={`flex items-center justify-between gap-2 text-[11px] uppercase tracking-wider font-medium ${isReady ? "text-emerald-400" : "text-violet-400"}`}>
+            <span className="flex items-center gap-2">
+              <Battery className="w-3.5 h-3.5" />
+              Progresso
+            </span>
+            {stats.cicloAtual && !editingProgress && (
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); setEditingProgress(true); }}
+                className="text-muted-foreground hover:text-foreground transition-colors"
+                title="Editar progresso"
+              >
+                <Pencil className="w-3 h-3" />
+              </button>
+            )}
           </div>
-          <p className={`text-2xl font-bold ${isReady ? "text-emerald-400" : "text-foreground"}`}>
-            {stats.cicloAtual ? `${stats.progressoAtual}/${CREDITOS_POR_CICLO}` : "—"}
-          </p>
-          {stats.cicloAtual && (
+
+          {editingProgress ? (
+            <div className="flex flex-col gap-2 mt-1" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-center gap-1">
+                <input
+                  type="number"
+                  min={0}
+                  value={editCurrent}
+                  onChange={(e) => setEditCurrent(e.target.value)}
+                  className="w-14 h-8 px-2 text-sm font-bold rounded-md bg-background border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-violet-400"
+                />
+                <span className="text-foreground font-bold">/</span>
+                <input
+                  type="number"
+                  min={1}
+                  value={editTotal}
+                  onChange={(e) => setEditTotal(e.target.value)}
+                  className="w-14 h-8 px-2 text-sm font-bold rounded-md bg-background border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-violet-400"
+                />
+                <button
+                  type="button"
+                  onClick={saveProgressEdit}
+                  className="ml-1 w-7 h-7 flex items-center justify-center rounded-md bg-emerald-500 hover:bg-emerald-400 text-white transition-colors"
+                  title="Salvar"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingProgress(false)}
+                  className="w-7 h-7 flex items-center justify-center rounded-md bg-muted hover:bg-muted/70 text-muted-foreground transition-colors"
+                  title="Cancelar"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <p className="text-[10px] text-muted-foreground">Edite o valor atual e o total do ciclo</p>
+            </div>
+          ) : (
+            <p className={`text-2xl font-bold ${isReady ? "text-emerald-400" : "text-foreground"}`}>
+              {stats.cicloAtual ? `${stats.progressoAtual}/${stats.totalCiclo}` : "—"}
+            </p>
+          )}
+
+          {stats.cicloAtual && !editingProgress && (
             <>
               <div className="w-full bg-muted/30 rounded-full h-2 mt-1">
                 <div
@@ -267,6 +419,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
               <p className="text-[10px] text-muted-foreground">
                 {stats.diasDesdeRecarga} dia{stats.diasDesdeRecarga !== 1 ? "s" : ""} de ciclo
                 {isReady && " · ✅ Pronto!"}
+                {(manualCurrent !== null || manualTotal !== null) && " · editado"}
               </p>
             </>
           )}
