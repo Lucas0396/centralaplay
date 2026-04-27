@@ -226,7 +226,7 @@ const Index = () => {
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
         {/* Stats */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div id="section-dashboard" className="grid grid-cols-2 lg:grid-cols-4 gap-3 scroll-mt-20">
           <StatsCard label="Total" value={stats.total} icon="total" />
           <StatsCard label="Ativos" value={stats.active} icon="active" />
           <StatsCard label="Expirando" value={stats.expiring} icon="expiring" />
@@ -243,7 +243,7 @@ const Index = () => {
               </div>
               <RevenueCards clients={clients} />
             </div>
-            <div className="space-y-3">
+            <div id="section-receita" className="space-y-3 scroll-mt-20">
               <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                 <div className="flex-1">
                   <h3 className="text-sm font-bold text-foreground uppercase tracking-widest">💰 RECEITA RECEBIDA</h3>
@@ -259,7 +259,7 @@ const Index = () => {
                 <FinancialHistoryCard payments={payments} clients={clients} />
               </div>
             </div>
-            <div className="space-y-3">
+            <div id="section-ciclos" className="space-y-3 scroll-mt-20">
               <UnitvRechargePanel recharges={recharges} clients={clients} onAddRecharge={addRecharge} onCloseRecharge={closeRecharge} />
             </div>
             <div className="space-y-3">
@@ -269,10 +269,14 @@ const Index = () => {
         )}
 
         {/* Expiration Dashboard */}
-        {!loading && <ExpirationDashboard clients={clients} onRenew={handleRenew} />}
+        {!loading && (
+          <div id="section-vencimentos" className="scroll-mt-20">
+            <ExpirationDashboard clients={clients} onRenew={handleRenew} />
+          </div>
+        )}
 
         {/* Table section */}
-        <div ref={tableRef} className="card-gradient border border-border rounded-xl overflow-hidden">
+        <div id="section-clientes" ref={tableRef} className="card-gradient border border-border rounded-xl overflow-hidden scroll-mt-20">
           <div className="p-4 border-b border-border flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
