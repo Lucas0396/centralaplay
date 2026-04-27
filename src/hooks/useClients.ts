@@ -221,7 +221,8 @@ export function useClients() {
   const renewClient = useCallback(async (id: string) => {
     const client = clients.find((c) => c.id === id);
     if (!client) return;
-    const today = new Date().toISOString().split("T")[0];
+    // Usa fuso horário do Brasil para "hoje", evitando que pagamentos noturnos caiam no dia seguinte (UTC)
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
     const duracaoDias = client.duracaoDias || 31;
 
     // If expiration is still in the future, add remaining days to the new plan duration
@@ -253,7 +254,8 @@ export function useClients() {
         user_id: user?.id,
         valor_pago: client.valorPlano || 0,
         status: "pago",
-        data_pagamento: today,
+        // Armazena com o dia correto no Brasil (meio-dia para evitar drift de timezone)
+        data_pagamento: `${today}T12:00:00-03:00`,
         painel: client.painel,
         plano: PLAN_TO_DB[client.plan] || client.plan,
       });

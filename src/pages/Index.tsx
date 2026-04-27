@@ -14,10 +14,11 @@ import { Client, getClientStatus, getRenewalPriority } from "@/types/client";
 import { RevenueTrend } from "@/components/RevenueTrend";
 import { LiveProjectionCard } from "@/components/LiveProjectionCard";
 import { UnitvRechargePanel } from "@/components/UnitvRechargePanel";
-import { Plus, Search, Tv2, Filter, LogOut, Loader2, BarChart3 } from "lucide-react";
+import { Plus, Search, Tv2, Filter, LogOut, Loader2, BarChart3, Menu, LayoutDashboard, Wallet, RefreshCw, Users, CalendarClock, X } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { toast } from "sonner";
 
 type FilterStatus = "all" | "active" | "expiring" | "expired";
@@ -33,7 +34,24 @@ const Index = () => {
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState<FilterStatus>("all");
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const tableRef = useRef<HTMLDivElement>(null);
+
+  const scrollToSection = (id: string) => {
+    setMenuOpen(false);
+    setTimeout(() => {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 150);
+  };
+
+  const menuItems = [
+    { id: "section-dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { id: "section-receita", label: "Receita", icon: Wallet },
+    { id: "section-ciclos", label: "Ciclos", icon: RefreshCw },
+    { id: "section-clientes", label: "Clientes", icon: Users },
+    { id: "section-vencimentos", label: "Vencimentos", icon: CalendarClock },
+  ];
 
   // Click outside table to deselect
   useEffect(() => {
@@ -118,6 +136,59 @@ const Index = () => {
       <header className="border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
+            <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+              <SheetTrigger asChild>
+                <button
+                  aria-label="Abrir menu"
+                  className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/40 transition-colors"
+                >
+                  <Menu className="w-5 h-5" />
+                </button>
+              </SheetTrigger>
+              <SheetContent side="left" className="w-72 p-0 flex flex-col">
+                <SheetHeader className="p-5 border-b border-border">
+                  <SheetTitle className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-lg bg-gradient-primary flex items-center justify-center">
+                      <Tv2 className="w-4 h-4 text-primary-foreground" />
+                    </div>
+                    <span>Play Central</span>
+                  </SheetTitle>
+                </SheetHeader>
+                <nav className="flex-1 overflow-y-auto p-3">
+                  <ul className="space-y-1">
+                    {menuItems.map(({ id, label, icon: Icon }) => (
+                      <li key={id}>
+                        <button
+                          onClick={() => scrollToSection(id)}
+                          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted/40 transition-colors"
+                        >
+                          <Icon className="w-4 h-4 shrink-0" />
+                          <span>{label}</span>
+                        </button>
+                      </li>
+                    ))}
+                    <li>
+                      <button
+                        onClick={() => { setMenuOpen(false); navigate("/reports"); }}
+                        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted/40 transition-colors"
+                      >
+                        <BarChart3 className="w-4 h-4 shrink-0" />
+                        <span>Relatórios</span>
+                      </button>
+                    </li>
+                  </ul>
+                </nav>
+                <div className="p-3 border-t border-border">
+                  <button
+                    onClick={() => { setMenuOpen(false); signOut(); }}
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-muted-foreground hover:text-destructive hover:bg-muted/40 transition-colors"
+                  >
+                    <LogOut className="w-4 h-4 shrink-0" />
+                    <span>Sair</span>
+                  </button>
+                </div>
+              </SheetContent>
+            </Sheet>
             <div className="w-9 h-9 rounded-lg bg-gradient-primary flex items-center justify-center glow-primary">
               <Tv2 className="w-5 h-5 text-primary-foreground" />
             </div>
@@ -130,7 +201,7 @@ const Index = () => {
             <ThemeToggle />
             <button
               onClick={() => navigate("/reports")}
-              className="flex items-center gap-2 px-3 py-2 rounded-lg border border-border text-muted-foreground hover:text-foreground hover:bg-muted/30 text-sm font-medium transition-colors"
+              className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-lg border border-border text-muted-foreground hover:text-foreground hover:bg-muted/30 text-sm font-medium transition-colors"
             >
               <BarChart3 className="w-4 h-4" />
               <span className="hidden sm:inline">Relatórios</span>
@@ -155,7 +226,7 @@ const Index = () => {
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
         {/* Stats */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div id="section-dashboard" className="grid grid-cols-2 lg:grid-cols-4 gap-3 scroll-mt-20">
           <StatsCard label="Total" value={stats.total} icon="total" />
           <StatsCard label="Ativos" value={stats.active} icon="active" />
           <StatsCard label="Expirando" value={stats.expiring} icon="expiring" />
@@ -172,7 +243,7 @@ const Index = () => {
               </div>
               <RevenueCards clients={clients} />
             </div>
-            <div className="space-y-3">
+            <div id="section-receita" className="space-y-3 scroll-mt-20">
               <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                 <div className="flex-1">
                   <h3 className="text-sm font-bold text-foreground uppercase tracking-widest">💰 RECEITA RECEBIDA</h3>
@@ -188,7 +259,7 @@ const Index = () => {
                 <FinancialHistoryCard payments={payments} clients={clients} />
               </div>
             </div>
-            <div className="space-y-3">
+            <div id="section-ciclos" className="space-y-3 scroll-mt-20">
               <UnitvRechargePanel recharges={recharges} clients={clients} onAddRecharge={addRecharge} onCloseRecharge={closeRecharge} />
             </div>
             <div className="space-y-3">
@@ -198,10 +269,14 @@ const Index = () => {
         )}
 
         {/* Expiration Dashboard */}
-        {!loading && <ExpirationDashboard clients={clients} onRenew={handleRenew} />}
+        {!loading && (
+          <div id="section-vencimentos" className="scroll-mt-20">
+            <ExpirationDashboard clients={clients} onRenew={handleRenew} />
+          </div>
+        )}
 
         {/* Table section */}
-        <div ref={tableRef} className="card-gradient border border-border rounded-xl overflow-hidden">
+        <div id="section-clientes" ref={tableRef} className="card-gradient border border-border rounded-xl overflow-hidden scroll-mt-20">
           <div className="p-4 border-b border-border flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
