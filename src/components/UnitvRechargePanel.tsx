@@ -229,7 +229,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
           <div>
             <h3 className="text-sm font-bold text-foreground uppercase tracking-widest">⚡ Controle de Ciclo — UniTV</h3>
             <p className="text-muted-foreground text-[10px]">
-              {CREDITOS_POR_CICLO} clientes = 1 ciclo · Lucro fixo: R$ {LUCRO_POR_CICLO}/ciclo
+              {CREDITOS_POR_CICLO} clientes = 1 ciclo · Lucro proporcional: R$ {LUCRO_POR_VENDA}/venda
             </p>
           </div>
         </div>
