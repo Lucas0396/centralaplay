@@ -232,75 +232,109 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
           </div>
         </div>
 
-        {/* Action button */}
-        {stats.cicloAtual ? (
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <button
-                className={`
-                  relative flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold
-                  transition-all duration-150 cursor-pointer select-none
-                  shadow-md hover:shadow-lg active:scale-95
-                  ${isReady
-                    ? "bg-emerald-500 hover:bg-emerald-400 text-white shadow-emerald-500/30"
-                    : "bg-violet-600 hover:bg-violet-500 text-white shadow-violet-600/30"
-                  }
-                `}
-              >
-                <RefreshCw className="w-4 h-4" />
-                Registrar Recarga
-                {isReady && (
-                  <span className="absolute -top-1.5 -right-1.5 w-3 h-3 rounded-full bg-emerald-300 animate-ping" />
-                )}
-              </button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>
-                  {isReady ? "Registrar Recarga e fechar ciclo?" : "Ciclo incompleto"}
-                </AlertDialogTitle>
-                <AlertDialogDescription>
-                  {isReady
-                    ? `O ciclo será fechado com lucro de R$ ${LUCRO_POR_CICLO}. Um novo ciclo será iniciado automaticamente.`
-                    : `Você tem ${stats.progressoAtual} de ${CREDITOS_POR_CICLO} clientes necessários. Ainda não é possível registrar a recarga.`}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                {isReady && (
-                  <AlertDialogAction onClick={handleCloseRecharge}>
-                    Confirmar Recarga
+        {/* Action buttons (lado a lado) */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {/* Registrar Recarga — VERDE */}
+          {stats.cicloAtual ? (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <button
+                  className="
+                    relative flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold
+                    transition-all duration-150 cursor-pointer select-none
+                    shadow-md hover:shadow-lg active:scale-95
+                    bg-emerald-500 hover:bg-emerald-400 text-white shadow-emerald-500/30
+                  "
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  Registrar Recarga
+                  {isReady && (
+                    <span className="absolute -top-1.5 -right-1.5 w-3 h-3 rounded-full bg-emerald-300 animate-ping" />
+                  )}
+                </button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>
+                    {isReady ? "Registrar Recarga e fechar ciclo?" : "Ciclo incompleto"}
+                  </AlertDialogTitle>
+                  <AlertDialogDescription>
+                    {isReady
+                      ? `O ciclo será fechado com lucro de R$ ${LUCRO_POR_CICLO}. Um novo ciclo será iniciado automaticamente.`
+                      : `Você tem ${stats.progressoAtual} de ${stats.totalCiclo} clientes necessários. Para fechar incompleto, use o botão "Fechar ciclo".`}
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  {isReady && (
+                    <AlertDialogAction onClick={handleRegistrarRecarga}>
+                      Confirmar Recarga
+                    </AlertDialogAction>
+                  )}
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          ) : (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <button className="
+                  flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400
+                  text-white text-sm font-bold shadow-md shadow-emerald-500/30
+                  hover:shadow-lg transition-all duration-150 active:scale-95 cursor-pointer
+                ">
+                  <RefreshCw className="w-4 h-4" />
+                  Registrar Recarga
+                </button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Registrar Recarga de Créditos</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Isso iniciará um novo ciclo. Os próximos {CREDITOS_POR_CICLO} clientes UniTV cadastrados serão contados.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction onClick={onAddRecharge}>Confirmar Recarga</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+
+          {/* Fechar Ciclo — ROXO (manual, qualquer quantidade) */}
+          {stats.cicloAtual && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <button className="
+                  flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500
+                  text-white text-sm font-bold shadow-md shadow-violet-600/30
+                  hover:shadow-lg transition-all duration-150 active:scale-95 cursor-pointer
+                ">
+                  <Lock className="w-4 h-4" />
+                  Fechar ciclo
+                </button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Fechar ciclo manualmente?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    O ciclo será fechado com {stats.progressoAtual} venda{stats.progressoAtual !== 1 ? "s" : ""}.
+                    {" "}Um lucro proporcional de{" "}
+                    <strong>R$ {(stats.progressoAtual * LUCRO_POR_VENDA).toLocaleString("pt-BR")}</strong>
+                    {" "}({stats.progressoAtual} × R$ {LUCRO_POR_VENDA}) será adicionado ao Lucro do mês
+                    e ao histórico financeiro. Um novo ciclo será iniciado automaticamente.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleFecharCicloManual}>
+                    Confirmar fechamento
                   </AlertDialogAction>
-                )}
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        ) : (
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <button className="
-                flex items-center gap-2 px-5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500
-                text-white text-sm font-bold shadow-md shadow-violet-600/30
-                hover:shadow-lg transition-all duration-150 active:scale-95 cursor-pointer
-              ">
-                <RefreshCw className="w-4 h-4" />
-                Registrar Recarga
-              </button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Registrar Recarga de Créditos</AlertDialogTitle>
-                <AlertDialogDescription>
-                  Isso iniciará um novo ciclo. Os próximos {CREDITOS_POR_CICLO} clientes UniTV cadastrados serão contados.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                <AlertDialogAction onClick={onAddRecharge}>Confirmar Recarga</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        )}
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+        </div>
       </div>
 
       {/* KPI Cards */}
