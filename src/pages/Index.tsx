@@ -34,7 +34,24 @@ const Index = () => {
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState<FilterStatus>("all");
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const tableRef = useRef<HTMLDivElement>(null);
+
+  const scrollToSection = (id: string) => {
+    setMenuOpen(false);
+    setTimeout(() => {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 150);
+  };
+
+  const menuItems = [
+    { id: "section-dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { id: "section-receita", label: "Receita", icon: Wallet },
+    { id: "section-ciclos", label: "Ciclos", icon: RefreshCw },
+    { id: "section-clientes", label: "Clientes", icon: Users },
+    { id: "section-vencimentos", label: "Vencimentos", icon: CalendarClock },
+  ];
 
   // Click outside table to deselect
   useEffect(() => {
