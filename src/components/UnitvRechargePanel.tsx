@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Recharge } from "@/hooks/useRecharges";
 import { Client } from "@/types/client";
 import { AnimatedValue } from "@/components/AnimatedValue";
@@ -11,6 +11,7 @@ import {
 import {
   Battery, Repeat, TrendingUp, DollarSign,
   Zap, CalendarDays, ChevronDown, ChevronUp, RefreshCw, ShoppingCart,
+  Lock, Pencil, Check, X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { formatDateBR } from "@/types/client";
