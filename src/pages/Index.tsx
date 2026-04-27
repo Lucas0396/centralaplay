@@ -136,6 +136,59 @@ const Index = () => {
       <header className="border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
+            <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+              <SheetTrigger asChild>
+                <button
+                  aria-label="Abrir menu"
+                  className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/40 transition-colors"
+                >
+                  <Menu className="w-5 h-5" />
+                </button>
+              </SheetTrigger>
+              <SheetContent side="left" className="w-72 p-0 flex flex-col">
+                <SheetHeader className="p-5 border-b border-border">
+                  <SheetTitle className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-lg bg-gradient-primary flex items-center justify-center">
+                      <Tv2 className="w-4 h-4 text-primary-foreground" />
+                    </div>
+                    <span>Play Central</span>
+                  </SheetTitle>
+                </SheetHeader>
+                <nav className="flex-1 overflow-y-auto p-3">
+                  <ul className="space-y-1">
+                    {menuItems.map(({ id, label, icon: Icon }) => (
+                      <li key={id}>
+                        <button
+                          onClick={() => scrollToSection(id)}
+                          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted/40 transition-colors"
+                        >
+                          <Icon className="w-4 h-4 shrink-0" />
+                          <span>{label}</span>
+                        </button>
+                      </li>
+                    ))}
+                    <li>
+                      <button
+                        onClick={() => { setMenuOpen(false); navigate("/reports"); }}
+                        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted/40 transition-colors"
+                      >
+                        <BarChart3 className="w-4 h-4 shrink-0" />
+                        <span>Relatórios</span>
+                      </button>
+                    </li>
+                  </ul>
+                </nav>
+                <div className="p-3 border-t border-border">
+                  <button
+                    onClick={() => { setMenuOpen(false); signOut(); }}
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-muted-foreground hover:text-destructive hover:bg-muted/40 transition-colors"
+                  >
+                    <LogOut className="w-4 h-4 shrink-0" />
+                    <span>Sair</span>
+                  </button>
+                </div>
+              </SheetContent>
+            </Sheet>
             <div className="w-9 h-9 rounded-lg bg-gradient-primary flex items-center justify-center glow-primary">
               <Tv2 className="w-5 h-5 text-primary-foreground" />
             </div>
@@ -148,7 +201,7 @@ const Index = () => {
             <ThemeToggle />
             <button
               onClick={() => navigate("/reports")}
-              className="flex items-center gap-2 px-3 py-2 rounded-lg border border-border text-muted-foreground hover:text-foreground hover:bg-muted/30 text-sm font-medium transition-colors"
+              className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-lg border border-border text-muted-foreground hover:text-foreground hover:bg-muted/30 text-sm font-medium transition-colors"
             >
               <BarChart3 className="w-4 h-4" />
               <span className="hidden sm:inline">Relatórios</span>
