@@ -507,7 +507,10 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
                 const [m, y] = monthKey.split("/").map(Number);
                 const monthName = `${MONTH_NAMES[m]} ${y}`;
                 const cycles = groupedHistory[monthKey];
-                const totalMonth = cycles.length * LUCRO_POR_CICLO;
+                const totalMonth = cycles.reduce(
+                  (sum, r) => sum + (Number(r.lucro) || r.vendasNoCiclo * LUCRO_POR_VENDA),
+                  0
+                );
                 return (
                   <div key={monthKey} className="bg-muted/10 border border-border rounded-lg overflow-hidden">
                     <div className="flex items-center justify-between px-3 py-2 bg-muted/20 border-b border-border">
@@ -520,27 +523,32 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
                       </div>
                     </div>
                     <div className="divide-y divide-border">
-                      {cycles.map((r, idx) => (
-                        <div key={r.id} className="flex items-center justify-between px-3 py-2.5">
-                          <div className="flex items-center gap-2">
-                            <span className="w-5 h-5 rounded-full bg-violet-400/20 text-violet-400 text-[10px] flex items-center justify-center font-bold">
-                              {idx + 1}
-                            </span>
-                            <div className="flex flex-col">
-                              <span className="text-xs text-foreground font-medium">Ciclo {idx + 1}</span>
-                              {r.dataFechamento && (
-                                <span className="text-[10px] text-muted-foreground">{formatDateBR(r.dataFechamento)}</span>
-                              )}
+                      {cycles.map((r, idx) => {
+                        const lucroCiclo = Number(r.lucro) || r.vendasNoCiclo * LUCRO_POR_VENDA;
+                        return (
+                          <div key={r.id} className="flex items-center justify-between px-3 py-2.5">
+                            <div className="flex items-center gap-2">
+                              <span className="w-5 h-5 rounded-full bg-violet-400/20 text-violet-400 text-[10px] flex items-center justify-center font-bold">
+                                {idx + 1}
+                              </span>
+                              <div className="flex flex-col">
+                                <span className="text-xs text-foreground font-medium">Ciclo {idx + 1}</span>
+                                {r.dataFechamento && (
+                                  <span className="text-[10px] text-muted-foreground">{formatDateBR(r.dataFechamento)}</span>
+                                )}
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-[10px] text-muted-foreground">
+                                {r.vendasNoCiclo} cliente{r.vendasNoCiclo !== 1 ? "s" : ""} × R$ {LUCRO_POR_VENDA}
+                              </span>
+                              <span className="text-xs font-bold text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded-md">
+                                R$ {lucroCiclo.toLocaleString("pt-BR")}
+                              </span>
                             </div>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-[10px] text-muted-foreground">{r.vendasNoCiclo} clientes</span>
-                            <span className="text-xs font-bold text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded-md">
-                              R$ {LUCRO_POR_CICLO}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 );
