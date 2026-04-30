@@ -119,7 +119,7 @@ export function useClients() {
         plan: dbPlan,
         devices: client.devices,
         username: client.username || "",
-        password: client.password || "",
+        
         start_date: client.startDate,
         data_renovacao: client.dataRenovacao,
         expiration_date: expirationDate,
@@ -164,7 +164,7 @@ export function useClients() {
       if (updates.plan !== undefined) dbUpdates.plan = PLAN_TO_DB[updates.plan] ?? updates.plan;
       if (updates.devices !== undefined) dbUpdates.devices = updates.devices;
       if (updates.username !== undefined) dbUpdates.username = updates.username;
-      if (updates.password !== undefined) dbUpdates.password = updates.password;
+      
       if (updates.startDate !== undefined) dbUpdates.start_date = updates.startDate;
       if (updates.dataRenovacao !== undefined) dbUpdates.data_renovacao = updates.dataRenovacao;
       if (updates.notes !== undefined) dbUpdates.notes = updates.notes;
