@@ -23,7 +23,7 @@ const defaultForm = {
   plan: "Básico" as ClientPlan,
   devices: 1,
   username: "",
-  password: "",
+  
   startDate: new Date().toISOString().split("T")[0],
   dataRenovacao: new Date().toISOString().split("T")[0],
   expirationDate: "",
