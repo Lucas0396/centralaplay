@@ -36,7 +36,7 @@ function rowToClient(row: Record<string, unknown>): Client {
     plan: (DB_TO_PLAN_LABEL[painel]?.[row.plan as string] ?? row.plan) as ClientPlan,
     devices: row.devices as number,
     username: (row.username as string) ?? "",
-    password: (row.password as string) ?? "",
+    
     startDate: row.start_date as string,
     dataRenovacao,
     expirationDate: row.expiration_date as string,

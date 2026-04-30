@@ -54,7 +54,6 @@ export interface Client {
   plan: ClientPlan;
   devices: number;
   username: string;
-  password: string;
   startDate: string;
   dataRenovacao: string;
   expirationDate: string;
