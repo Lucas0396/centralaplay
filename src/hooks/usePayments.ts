@@ -45,5 +45,23 @@ export function usePayments() {
     fetchPayments();
   }, [fetchPayments]);
 
+  // Realtime: qualquer INSERT/UPDATE/DELETE em payments refaz o fetch
+  // garantindo que TODOS os cards financeiros (Recebido Hoje, Mês, etc.)
+  // sejam atualizados automaticamente — fonte única de verdade.
+  useEffect(() => {
+    if (!user) return;
+    const channel = supabase
+      .channel("payments_realtime")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "payments" },
+        () => fetchPayments()
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user, fetchPayments]);
+
   return { payments, loading, refetchPayments: fetchPayments };
 }
