@@ -29,7 +29,6 @@ export type Database = {
           name: string
           notes: string | null
           painel: string | null
-          password: string
           phone: string
           plan: Database["public"]["Enums"]["client_plan"]
           start_date: string
@@ -53,7 +52,6 @@ export type Database = {
           name: string
           notes?: string | null
           painel?: string | null
-          password?: string
           phone: string
           plan?: Database["public"]["Enums"]["client_plan"]
           start_date?: string
@@ -77,7 +75,6 @@ export type Database = {
           name?: string
           notes?: string | null
           painel?: string | null
-          password?: string
           phone?: string
           plan?: Database["public"]["Enums"]["client_plan"]
           start_date?: string

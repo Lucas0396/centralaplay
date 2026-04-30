@@ -27,8 +27,7 @@ export default function Auth() {
         if (error) throw error;
         setSuccessMsg("E-mail de recuperação enviado! Verifique sua caixa de entrada.");
       } else if (mode === "login") {
-        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-        console.log("LOGIN RESULT:", data, error);
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
       } else {
         const { error } = await supabase.auth.signUp({

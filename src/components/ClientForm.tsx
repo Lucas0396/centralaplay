@@ -23,7 +23,7 @@ const defaultForm = {
   plan: "Básico" as ClientPlan,
   devices: 1,
   username: "",
-  password: "",
+  
   startDate: new Date().toISOString().split("T")[0],
   dataRenovacao: new Date().toISOString().split("T")[0],
   expirationDate: "",
@@ -62,7 +62,7 @@ export function ClientForm({ client, onSave, onClose, onRenew }: ClientFormProps
         plan: client.plan,
         devices: client.devices,
         username: client.username || "",
-        password: client.password || "",
+        
         startDate: client.startDate,
         dataRenovacao: client.dataRenovacao,
         expirationDate: client.expirationDate,
