@@ -85,6 +85,22 @@ export function useClients() {
     return () => clearTimeout(timeout);
   }, [fetchClients]);
 
+  // Realtime: qualquer mudança em clients refaz o fetch automaticamente.
+  useEffect(() => {
+    if (!user) return;
+    const channel = supabase
+      .channel("clients_realtime")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "clients" },
+        () => fetchClients()
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user, fetchClients]);
+
   const addClient = useCallback(
     async (client: Omit<Client, "id" | "createdAt">) => {
       if (!user) return;
