@@ -140,15 +140,26 @@ export function useClients() {
         toast.error(`Erro do banco: ${error.message}`);
       } else if (data) {
         setClients((prev) => [rowToClient(data as Record<string, unknown>), ...prev]);
-        await (supabase as any).from("payments").insert({
-          client_id: data.id,
-          user_id: user.id,
-          valor_pago: client.valorPlano || 0,
-          status: "pago",
-          data_pagamento: new Date().toISOString(),
-          painel: client.painel,
-          plano: dbPlan,
-        });
+        // Só registra transação financeira se houver valor pago > 0
+        const valorPago = Number(client.valorPlano) || 0;
+        if (valorPago > 0) {
+          // Usa fuso de São Paulo (meio-dia -03:00) para garantir que o pagamento
+          // seja contabilizado no dia correto em "Recebido Hoje".
+          const todayBR = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+          const { error: payError } = await (supabase as any).from("payments").insert({
+            client_id: data.id,
+            user_id: user.id,
+            valor_pago: valorPago,
+            status: "pago",
+            data_pagamento: `${todayBR}T12:00:00-03:00`,
+            painel: client.painel,
+            plano: dbPlan,
+          });
+          if (payError) {
+            console.error("[APLAY] Erro ao registrar pagamento do novo cliente:", payError);
+            toast.error("Cliente salvo, mas falha ao registrar pagamento.");
+          }
+        }
         toast.success("Cliente salvo com sucesso ✅");
       }
     },
