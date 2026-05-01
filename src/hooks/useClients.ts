@@ -168,8 +168,26 @@ export function useClients() {
 
   const updateClient = useCallback(
     async (id: string, updates: Partial<Client>) => {
+      // Validações antes do update
+      if (!id) {
+        toast.error("ID do cliente ausente.");
+        return;
+      }
+      if (updates.name !== undefined && !String(updates.name).trim()) {
+        toast.error("Nome não pode ficar vazio.");
+        return;
+      }
+      if (updates.valorPlano !== undefined && Number.isNaN(Number(updates.valorPlano))) {
+        toast.error("Valor do plano inválido.");
+        return;
+      }
+      if (updates.expirationDate !== undefined && updates.expirationDate && isNaN(new Date(updates.expirationDate).getTime())) {
+        toast.error("Data de vencimento inválida.");
+        return;
+      }
+
       const dbUpdates: Record<string, unknown> = {};
-      if (updates.name !== undefined) dbUpdates.name = updates.name;
+      if (updates.name !== undefined) dbUpdates.name = String(updates.name).trim();
       if (updates.phone !== undefined) dbUpdates.phone = updates.phone;
       if (updates.email !== undefined) dbUpdates.email = updates.email;
       if (updates.plan !== undefined) dbUpdates.plan = PLAN_TO_DB[updates.plan] ?? updates.plan;
