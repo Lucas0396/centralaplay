@@ -216,6 +216,11 @@ export function useClients() {
         }
       }
 
+      // Remove qualquer chave com valor undefined antes de enviar
+      Object.keys(dbUpdates).forEach((k) => {
+        if (dbUpdates[k] === undefined) delete dbUpdates[k];
+      });
+
       const { data, error } = await supabase
         .from("clients")
         .update(dbUpdates)
@@ -223,8 +228,8 @@ export function useClients() {
         .select()
         .single();
       if (error) {
-        console.error("[APLAY] Erro ao atualizar cliente:", error);
-        toast.error("Erro ao atualizar cliente.");
+        console.error("[APLAY] Erro ao editar cliente:", error, "payload:", dbUpdates);
+        toast.error(`Erro ao editar cliente: ${error.message}`);
       } else if (data) {
         setClients((prev) =>
           prev.map((c) => (c.id === id ? rowToClient(data as Record<string, unknown>) : c))
