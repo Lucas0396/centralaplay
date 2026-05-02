@@ -24,6 +24,7 @@ interface Props {
     id: string, vendas: number, diasParaFechar: number,
     receita: number, investimento: number, lucro: number
   ) => Promise<void>;
+  onUpdateProgress: (id: string, atual: number, total: number) => Promise<boolean>;
 }
 
 const CREDITOS_POR_CICLO = 10;
