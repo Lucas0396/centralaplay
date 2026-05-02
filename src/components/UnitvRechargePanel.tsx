@@ -415,7 +415,6 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
               <p className="text-[10px] text-muted-foreground">
                 {stats.diasDesdeRecarga} dia{stats.diasDesdeRecarga !== 1 ? "s" : ""} de ciclo
                 {isReady && " · ✅ Pronto!"}
-                {(manualCurrent !== null || manualTotal !== null) && " · editado"}
               </p>
             </>
           )}
