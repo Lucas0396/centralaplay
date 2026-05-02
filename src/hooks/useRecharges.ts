@@ -116,5 +116,29 @@ export function useRecharges() {
     [fetchRecharges]
   );
 
-  return { recharges, loading, addRecharge, closeRecharge, refetchRecharges: fetchRecharges };
+  /**
+   * Update the in-progress (open) cycle's current vendas and total credits.
+   * Persists to DB so the value survives reloads.
+   */
+  const updateCycleProgress = useCallback(
+    async (id: string, atual: number, total: number) => {
+      const { error } = await (supabase as any)
+        .from("unitv_recharges")
+        .update({
+          vendas_no_ciclo: atual,
+          quantidade_creditos: total,
+        })
+        .eq("id", id);
+      if (error) {
+        console.error("[APLAY] Erro ao salvar progresso do ciclo:", error);
+        toast.error(`Erro ao salvar progresso: ${error.message}`);
+        return false;
+      }
+      await fetchRecharges();
+      return true;
+    },
+    [fetchRecharges]
+  );
+
+  return { recharges, loading, addRecharge, closeRecharge, updateCycleProgress, refetchRecharges: fetchRecharges };
 }

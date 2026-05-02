@@ -24,6 +24,7 @@ interface Props {
     id: string, vendas: number, diasParaFechar: number,
     receita: number, investimento: number, lucro: number
   ) => Promise<void>;
+  onUpdateProgress: (id: string, atual: number, total: number) => Promise<boolean>;
 }
 
 const CREDITOS_POR_CICLO = 10;
@@ -47,16 +48,14 @@ const MONTH_NAMES = [
   "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
 ];
 
-export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseRecharge }: Props) {
+export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseRecharge, onUpdateProgress }: Props) {
   const today = new Date();
   const currentMonth = today.getMonth() + 1;
   const currentYear = today.getFullYear();
   const closingRef = useRef(false);
+  const savingRef = useRef(false);
   const [historyOpen, setHistoryOpen] = useState(false);
 
-  // Manual override of progress (current/total). null = use computed value.
-  const [manualCurrent, setManualCurrent] = useState<number | null>(null);
-  const [manualTotal, setManualTotal] = useState<number | null>(null);
   const [editingProgress, setEditingProgress] = useState(false);
   const [editCurrent, setEditCurrent] = useState("");
   const [editTotal, setEditTotal] = useState("");
@@ -64,29 +63,17 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
   const stats = useMemo(() => {
     const cicloAtual = recharges.find((r) => !r.cicloFechado);
 
-    let progressoCalculado = 0;
     let diasDesdeRecarga = 0;
-
     if (cicloAtual) {
       const recargaDate = new Date(cicloAtual.dataRecarga + "T00:00:00");
-      const seen = new Set<string>();
-      clients.forEach((c) => {
-        const painel = c.painel?.toUpperCase() ?? "UNITV";
-        if (painel !== "UNITV") return;
-        const criado = new Date(c.createdAt);
-        const renovacao = c.dataRenovacao ? new Date(c.dataRenovacao + "T00:00:00") : null;
-        if (criado >= recargaDate || (renovacao && renovacao >= recargaDate)) {
-          seen.add(c.id);
-        }
-      });
-      progressoCalculado = seen.size % CREDITOS_POR_CICLO;
       diasDesdeRecarga = Math.max(1, Math.floor(
         (today.getTime() - recargaDate.getTime()) / (1000 * 60 * 60 * 24)
       ));
     }
 
-    const totalCiclo = manualTotal ?? CREDITOS_POR_CICLO;
-    const progressoAtual = manualCurrent ?? progressoCalculado;
+    // Single source of truth: the DB row of the open cycle.
+    const totalCiclo = cicloAtual?.quantidadeCreditos ?? CREDITOS_POR_CICLO;
+    const progressoAtual = cicloAtual?.vendasNoCiclo ?? 0;
 
     const ciclosFechadosMes = recharges.filter(
       (r) => r.cicloFechado && r.mesReferencia === currentMonth && r.anoReferencia === currentYear
@@ -119,9 +106,9 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
       projecaoAnual,
       mediaDias,
     };
-  }, [recharges, clients, currentMonth, currentYear, manualCurrent, manualTotal]);
+  }, [recharges, clients, currentMonth, currentYear]);
 
-  // Initialize edit fields when opening editor
+  // Initialize edit fields when opening editor — always from DB-backed stats
   useEffect(() => {
     if (editingProgress) {
       setEditCurrent(String(stats.progressoAtual));
@@ -129,17 +116,28 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
     }
   }, [editingProgress]);
 
-  const saveProgressEdit = () => {
+  const saveProgressEdit = async () => {
+    if (!stats.cicloAtual) {
+      toast.error("Nenhum ciclo aberto para editar.");
+      return;
+    }
     const cur = parseInt(editCurrent, 10);
     const tot = parseInt(editTotal, 10);
     if (isNaN(cur) || isNaN(tot) || cur < 0 || tot < 1 || cur > tot) {
       toast.error("Valores inválidos. O atual deve ser ≥ 0 e ≤ total.");
       return;
     }
-    setManualCurrent(cur);
-    setManualTotal(tot);
-    setEditingProgress(false);
-    toast.success(`Progresso atualizado: ${cur}/${tot}`);
+    if (savingRef.current) return;
+    savingRef.current = true;
+    try {
+      const ok = await onUpdateProgress(stats.cicloAtual.id, cur, tot);
+      if (ok) {
+        setEditingProgress(false);
+        toast.success(`Progresso salvo: ${cur}/${tot}`);
+      }
+    } finally {
+      savingRef.current = false;
+    }
   };
 
   // "Registrar Recarga" — only when ciclo completo
@@ -170,8 +168,6 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
       );
       toast.success(`✅ Ciclo fechado: ${vendas} × R$ ${LUCRO_POR_VENDA} = R$ ${lucroProporcional.toLocaleString("pt-BR")}`, { duration: 3000 });
       await onAddRecharge();
-      setManualCurrent(null);
-      setManualTotal(null);
     } finally {
       closingRef.current = false;
     }
@@ -201,8 +197,6 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
         { duration: 3500 }
       );
       await onAddRecharge();
-      setManualCurrent(null);
-      setManualTotal(null);
     } finally {
       closingRef.current = false;
     }
@@ -421,7 +415,6 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
               <p className="text-[10px] text-muted-foreground">
                 {stats.diasDesdeRecarga} dia{stats.diasDesdeRecarga !== 1 ? "s" : ""} de ciclo
                 {isReady && " · ✅ Pronto!"}
-                {(manualCurrent !== null || manualTotal !== null) && " · editado"}
               </p>
             </>
           )}
