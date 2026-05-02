@@ -168,8 +168,6 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
       );
       toast.success(`✅ Ciclo fechado: ${vendas} × R$ ${LUCRO_POR_VENDA} = R$ ${lucroProporcional.toLocaleString("pt-BR")}`, { duration: 3000 });
       await onAddRecharge();
-      setManualCurrent(null);
-      setManualTotal(null);
     } finally {
       closingRef.current = false;
     }
