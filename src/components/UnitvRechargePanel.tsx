@@ -197,8 +197,6 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
         { duration: 3500 }
       );
       await onAddRecharge();
-      setManualCurrent(null);
-      setManualTotal(null);
     } finally {
       closingRef.current = false;
     }
