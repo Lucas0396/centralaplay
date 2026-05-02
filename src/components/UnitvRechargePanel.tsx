@@ -438,9 +438,9 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
           <p className="text-[10px] text-muted-foreground">neste mês</p>
         </ExplainableCard>
 
-        {/* Lucro do mês — real-time: totalVendasMes × R$23 */}
+        {/* Lucro do mês — baseado APENAS no progresso do ciclo atual */}
         <ExplainableCard
-          explanation={`Lucro em tempo real: ${stats.totalVendasMes} venda${stats.totalVendasMes !== 1 ? "s" : ""} × R$${LUCRO_POR_VENDA} = R$${stats.lucroMes.toLocaleString("pt-BR")}. Atualiza a cada nova venda sem precisar fechar o ciclo.`}
+          explanation={`Lucro do ciclo atual: ${stats.progressoAtual} venda${stats.progressoAtual !== 1 ? "s" : ""} × R$${LUCRO_POR_VENDA} = R$${(stats.progressoAtual * LUCRO_POR_VENDA).toLocaleString("pt-BR")}. Reseta ao iniciar um novo ciclo.`}
           className="bg-emerald-400/5 border border-emerald-400/20 rounded-lg p-4 flex flex-col gap-1"
         >
           <div className="flex items-center gap-2 text-emerald-400 text-[11px] uppercase tracking-wider font-medium">
@@ -448,10 +448,10 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
             Lucro do mês
           </div>
           <p className="text-2xl font-bold text-emerald-400">
-            R$ <AnimatedValue value={stats.lucroMes} />
+            R$ <AnimatedValue value={stats.progressoAtual * LUCRO_POR_VENDA} />
           </p>
           <p className="text-[10px] text-muted-foreground">
-            {stats.totalVendasMes} venda{stats.totalVendasMes !== 1 ? "s" : ""} × R$ {LUCRO_POR_VENDA}
+            {stats.progressoAtual} venda{stats.progressoAtual !== 1 ? "s" : ""} × R$ {LUCRO_POR_VENDA}
           </p>
         </ExplainableCard>
 
