@@ -260,7 +260,7 @@ const Index = () => {
               </div>
             </div>
             <div id="section-ciclos" className="space-y-3 scroll-mt-20">
-              <UnitvRechargePanel recharges={recharges} clients={clients} onAddRecharge={addRecharge} onCloseRecharge={closeRecharge} />
+              <UnitvRechargePanel recharges={recharges} clients={clients} onAddRecharge={addRecharge} onCloseRecharge={closeRecharge} onUpdateProgress={updateCycleProgress} />
             </div>
             <div className="space-y-3">
               <LiveProjectionCard payments={payments} clients={clients} />
