@@ -27,7 +27,7 @@ const Index = () => {
   const navigate = useNavigate();
   const { clients, loading, addClient, updateClient, deleteClient, renewClient } = useClients();
   const { payments, refetchPayments } = usePayments();
-  const { recharges, addRecharge, closeRecharge } = useRecharges();
+  const { recharges, addRecharge, closeRecharge, updateCycleProgress } = useRecharges();
   const { user, signOut } = useAuth();
   const [showForm, setShowForm] = useState(false);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
