@@ -25,6 +25,48 @@ const DB_TO_PLAN_LABEL: Record<string, Record<string, string>> = {
 
 export type { Client, ClientPlan, ClientPainel };
 
+/**
+ * Increment the current open UniTV cycle by 1 sale.
+ * If no open cycle exists, create one for the current month and start at 1.
+ * Only called when painel === "UNITV".
+ */
+async function incrementUnitvCycle(userId: string) {
+  const { data: openCycle, error: fetchErr } = await (supabase as any)
+    .from("unitv_recharges")
+    .select("id, vendas_no_ciclo")
+    .eq("user_id", userId)
+    .eq("ciclo_fechado", false)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (fetchErr) {
+    console.error("[APLAY] Erro ao buscar ciclo UniTV aberto:", fetchErr);
+    return;
+  }
+
+  if (openCycle) {
+    const novoTotal = (Number(openCycle.vendas_no_ciclo) || 0) + 1;
+    const { error: updErr } = await (supabase as any)
+      .from("unitv_recharges")
+      .update({ vendas_no_ciclo: novoTotal })
+      .eq("id", openCycle.id);
+    if (updErr) console.error("[APLAY] Erro ao incrementar ciclo UniTV:", updErr);
+  } else {
+    // No open cycle — create one starting at 1 sale
+    const today = new Date();
+    const { error: insErr } = await (supabase as any).from("unitv_recharges").insert({
+      user_id: userId,
+      data_recarga: today.toISOString().split("T")[0],
+      quantidade_creditos: 10,
+      mes_referencia: today.getMonth() + 1,
+      ano_referencia: today.getFullYear(),
+      vendas_no_ciclo: 1,
+    });
+    if (insErr) console.error("[APLAY] Erro ao criar novo ciclo UniTV:", insErr);
+  }
+}
+
 function rowToClient(row: Record<string, unknown>): Client {
   const painel = ((row.painel as string) ?? "UNITV").toUpperCase() as ClientPainel;
   const dataRenovacao = (row.data_renovacao as string) ?? (row.start_date as string);
