@@ -355,6 +355,10 @@ export function useClients() {
         painel: client.painel,
         plano: PLAN_TO_DB[client.plan] || client.plan,
       });
+      // Incrementa ciclo UniTV em renovação (apenas painel UNITV)
+      if (client.painel === "UNITV" && user?.id) {
+        await incrementUnitvCycle(user.id);
+      }
       toast.success("Renovação confirmada ✅");
     }
   }, [clients, user]);
