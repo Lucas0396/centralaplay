@@ -202,6 +202,10 @@ export function useClients() {
             toast.error("Cliente salvo, mas falha ao registrar pagamento.");
           }
         }
+        // Incrementa ciclo UniTV em nova venda (apenas painel UNITV)
+        if (client.painel === "UNITV") {
+          await incrementUnitvCycle(user.id);
+        }
         toast.success("Cliente salvo com sucesso ✅");
       }
     },
