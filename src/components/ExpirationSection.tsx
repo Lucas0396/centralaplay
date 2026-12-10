@@ -225,9 +225,10 @@ function ExpiredItem({ client, onRenew }: { client: Client; onRenew?: (id: strin
 interface ExpirationDashboardProps {
   clients: Client[];
   onRenew?: (id: string) => void;
+  only?: "vencidos" | "proximos";
 }
 
-export function ExpirationDashboard({ clients, onRenew }: ExpirationDashboardProps) {
+export function ExpirationDashboard({ clients, onRenew, only }: ExpirationDashboardProps) {
   const venceHoje = clients.filter((c) => getDaysUntilExpiration(c.expirationDate) === 0);
   const vencidos = clients.filter((c) => getDaysUntilExpiration(c.expirationDate) < 0);
   const vence3dias = clients.filter((c) => {
@@ -239,10 +240,8 @@ export function ExpirationDashboard({ clients, onRenew }: ExpirationDashboardPro
     return days > 3 && days <= 7;
   });
 
-  if (venceHoje.length === 0 && vencidos.length === 0 && vence3dias.length === 0 && vence7dias.length === 0) return null;
-
-  return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+  if (only === "vencidos") {
+    return (
       <ExpirationSection
         title="Vencidos 🔴"
         icon={<XCircle className="w-4 h-4 text-destructive" />}
@@ -251,6 +250,21 @@ export function ExpirationDashboard({ clients, onRenew }: ExpirationDashboardPro
         onRenew={onRenew}
         variant="expired"
       />
+    );
+  }
+
+  if (!only && venceHoje.length === 0 && vencidos.length === 0 && vence3dias.length === 0 && vence7dias.length === 0) return null;
+
+  return (
+    <div className={`grid grid-cols-1 md:grid-cols-2 gap-3 ${only ? "lg:grid-cols-3" : "lg:grid-cols-4"}`}>
+      {!only && <ExpirationSection
+        title="Vencidos 🔴"
+        icon={<XCircle className="w-4 h-4 text-destructive" />}
+        clients={vencidos}
+        accentClass="text-destructive"
+        onRenew={onRenew}
+        variant="expired"
+      />}
       <ExpirationSection
         title="Vence Hoje"
         icon={<AlertTriangle className="w-4 h-4 text-orange-500" />}

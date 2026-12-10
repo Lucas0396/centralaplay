@@ -14,9 +14,9 @@ import { Client, getClientStatus, getRenewalPriority } from "@/types/client";
 import { RevenueTrend } from "@/components/RevenueTrend";
 import { LiveProjectionCard } from "@/components/LiveProjectionCard";
 import { UnitvRechargePanel } from "@/components/UnitvRechargePanel";
-import { Plus, Search, Tv2, Filter, LogOut, Loader2, BarChart3, Menu, LayoutDashboard, Wallet, RefreshCw, Users, CalendarClock, X } from "lucide-react";
+import { Plus, Search, Tv2, Filter, LogOut, Loader2, BarChart3, Menu, LayoutDashboard, Wallet, RefreshCw, Users, CalendarClock, X, XCircle, ArrowLeft } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { toast } from "sonner";
@@ -37,21 +37,27 @@ const Index = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const tableRef = useRef<HTMLDivElement>(null);
 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const secao = searchParams.get("secao") || "dashboard";
   const scrollToSection = (id: string) => {
     setMenuOpen(false);
-    setTimeout(() => {
-      const el = document.getElementById(id);
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 150);
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (id === "dashboard") next.delete("secao"); else next.set("secao", id);
+      return next;
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const menuItems = [
-    { id: "section-dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { id: "section-receita", label: "Receita", icon: Wallet },
-    { id: "section-ciclos", label: "Ciclos", icon: RefreshCw },
-    { id: "section-clientes", label: "Clientes", icon: Users },
-    { id: "section-vencimentos", label: "Vencimentos", icon: CalendarClock },
+    { id: "dashboard", label: "Dashboard", desc: "Visão geral", icon: LayoutDashboard },
+    { id: "clientes", label: "Clientes", desc: "Todos, ativos, expirando, pesquisa", icon: Users },
+    { id: "vencimentos", label: "Vencimentos", desc: "Hoje, 3 dias, 7 dias", icon: CalendarClock },
+    { id: "vencidos", label: "Clientes Vencidos", desc: "Renovação, cobrança, recuperação", icon: XCircle },
+    { id: "financeiro", label: "Financeiro", desc: "Receita, histórico, indicadores", icon: Wallet },
+    { id: "ciclos", label: "Controle de Ciclo", desc: "UniTV: progresso, lucro, histórico", icon: RefreshCw },
   ];
+  const currentItem = menuItems.find((m) => m.id === secao) ?? menuItems[0];
 
   // Click outside table to deselect
   useEffect(() => {
@@ -156,14 +162,22 @@ const Index = () => {
                 </SheetHeader>
                 <nav className="flex-1 overflow-y-auto p-3">
                   <ul className="space-y-1">
-                    {menuItems.map(({ id, label, icon: Icon }) => (
+                    {menuItems.map(({ id, label, desc, icon: Icon }) => (
                       <li key={id}>
                         <button
                           onClick={() => scrollToSection(id)}
-                          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted/40 transition-colors"
+                          aria-current={secao === id ? "page" : undefined}
+                          className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors border ${
+                            secao === id
+                              ? "bg-primary/15 text-primary border-primary/30"
+                              : "text-muted-foreground border-transparent hover:text-foreground hover:bg-muted/40"
+                          }`}
                         >
                           <Icon className="w-4 h-4 shrink-0" />
-                          <span>{label}</span>
+                          <span className="flex flex-col items-start text-left">
+                            <span>{label}</span>
+                            <span className="text-[11px] font-normal text-muted-foreground">{desc}</span>
+                          </span>
                         </button>
                       </li>
                     ))}
@@ -225,25 +239,37 @@ const Index = () => {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+        {secao !== "dashboard" && (
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => scrollToSection("dashboard")}
+              className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-border text-sm text-muted-foreground hover:text-foreground hover:bg-muted/30 transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" /> Dashboard
+            </button>
+            <h2 className="text-lg font-bold text-foreground">{currentItem.label}</h2>
+          </div>
+        )}
+
         {/* Stats */}
-        <div id="section-dashboard" className="grid grid-cols-2 lg:grid-cols-4 gap-3 scroll-mt-20">
+        {(secao === "dashboard" || secao === "clientes") && <div id="section-dashboard" className="grid grid-cols-2 lg:grid-cols-4 gap-3 scroll-mt-20">
           <StatsCard label="Total" value={stats.total} icon="total" />
           <StatsCard label="Ativos" value={stats.active} icon="active" />
           <StatsCard label="Expirando" value={stats.expiring} icon="expiring" />
           <StatsCard label="Vencidos" value={stats.expired} icon="expired" />
-        </div>
+        </div>}
 
         {/* Revenue Cards */}
         {!loading && (
           <div className="space-y-8">
-            <div className="space-y-3">
+            {secao === "dashboard" && <div className="space-y-3">
               <div>
                 <h3 className="text-sm font-bold text-foreground uppercase tracking-widest">📊 RECEITA PREVISTA</h3>
                 <div className="h-px bg-border mt-2" />
               </div>
               <RevenueCards clients={clients} />
-            </div>
-            <div id="section-receita" className="space-y-3 scroll-mt-20">
+            </div>}
+            {secao === "financeiro" && <div id="section-receita" className="space-y-3 scroll-mt-20">
               <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                 <div className="flex-1">
                   <h3 className="text-sm font-bold text-foreground uppercase tracking-widest">💰 RECEITA RECEBIDA</h3>
@@ -258,25 +284,30 @@ const Index = () => {
               <div className="mt-3">
                 <FinancialHistoryCard payments={payments} clients={clients} />
               </div>
-            </div>
-            <div id="section-ciclos" className="space-y-3 scroll-mt-20">
+              <div className="mt-3">
+                <LiveProjectionCard payments={payments} clients={clients} />
+              </div>
+            </div>}
+            {secao === "ciclos" && <div id="section-ciclos" className="space-y-3 scroll-mt-20">
               <UnitvRechargePanel recharges={recharges} clients={clients} onAddRecharge={addRecharge} onCloseRecharge={closeRecharge} onUpdateProgress={updateCycleProgress} />
-            </div>
-            <div className="space-y-3">
-              <LiveProjectionCard payments={payments} clients={clients} />
-            </div>
+            </div>}
           </div>
         )}
 
         {/* Expiration Dashboard */}
-        {!loading && (
+        {!loading && secao === "vencimentos" && (
           <div id="section-vencimentos" className="scroll-mt-20">
-            <ExpirationDashboard clients={clients} onRenew={handleRenew} />
+            <ExpirationDashboard clients={clients} onRenew={handleRenew} only="proximos" />
+          </div>
+        )}
+        {!loading && secao === "vencidos" && (
+          <div id="section-vencidos" className="scroll-mt-20">
+            <ExpirationDashboard clients={clients} onRenew={handleRenew} only="vencidos" />
           </div>
         )}
 
         {/* Table section */}
-        <div id="section-clientes" ref={tableRef} className="card-gradient border border-border rounded-xl overflow-hidden scroll-mt-20">
+        {secao === "clientes" && <div id="section-clientes" ref={tableRef} className="card-gradient border border-border rounded-xl overflow-hidden scroll-mt-20">
           <div className="p-4 border-b border-border flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -359,7 +390,7 @@ const Index = () => {
               </p>
             </div>
           )}
-        </div>
+        </div>}
       </main>
 
       {showForm && (
