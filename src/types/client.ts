@@ -170,3 +170,33 @@ export function buildWhatsAppUrl(client: Client, tipoAviso?: MessagePhase): stri
   const message = gerarMensagemWhatsApp(client, tipoAviso);
   return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 }
+
+/**
+ * Link de pagamento atual do cliente: o link cadastrado dele ou,
+ * se vazio, o link do painel (UniTV → planosunitv, Live → planosiptv).
+ */
+export function getLinkPagamento(client: Client): string {
+  return client.linkPagamento || PAYMENT_LINKS[client.painel];
+}
+
+/** Mensagem de cobrança de renovação — usada apenas em clientes VENCIDOS. */
+export function gerarMensagemCobrarRenovacao(client: Client): string {
+  const link = getLinkPagamento(client);
+  return `Olá, ${client.name}! Tudo bem? 😊\n\nIdentificamos que sua assinatura venceu recentemente.\n\nPara voltar a aproveitar sua programação favorita, basta realizar a renovação pelo link abaixo:\n\n🔗 LINK DE PAGAMENTO:\n${link}\n\nQualquer dúvida, estamos à disposição!`;
+}
+
+/** Mensagem de recuperação de cliente — usada apenas em clientes VENCIDOS. */
+export function gerarMensagemRecuperarCliente(client: Client): string {
+  const link = getLinkPagamento(client);
+  return `Olá, ${client.name}! Sentimos sua falta! 😊\n\nQue tal voltar a aproveitar nossos canais, filmes, séries, novelas e toda a programação?\n\nEstamos com tudo pronto para receber você novamente!\n\nPara reativar sua assinatura, acesse:\n\n🔗 ${link}\n\nConte com a APLAY! ❤️`;
+}
+
+export function buildCobrarRenovacaoUrl(client: Client): string {
+  const phone = client.phone.replace(/\D/g, "");
+  return `https://wa.me/${phone}?text=${encodeURIComponent(gerarMensagemCobrarRenovacao(client))}`;
+}
+
+export function buildRecuperarClienteUrl(client: Client): string {
+  const phone = client.phone.replace(/\D/g, "");
+  return `https://wa.me/${phone}?text=${encodeURIComponent(gerarMensagemRecuperarCliente(client))}`;
+}

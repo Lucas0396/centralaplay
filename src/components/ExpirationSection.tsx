@@ -1,4 +1,4 @@
-import { Client, getDaysUntilExpiration, formatDateBR, buildWhatsAppUrl, getRenewalPriority, PAYMENT_LINKS, type MessagePhase } from "@/types/client";
+import { Client, getDaysUntilExpiration, formatDateBR, buildWhatsAppUrl, getRenewalPriority, buildCobrarRenovacaoUrl, buildRecuperarClienteUrl } from "@/types/client";
 import { AlertTriangle, Clock, CalendarClock, RefreshCw, CheckCircle2, XCircle, MessageCircle, Gift } from "lucide-react";
 import { useState } from "react";
 import {
@@ -15,12 +15,6 @@ function WhatsAppIcon({ className }: { className?: string }) {
   );
 }
 
-
-function buildRecuperarUrl(client: Client): string {
-  const phone = client.phone.replace(/\D/g, "");
-  const message = `Olá ${client.name} 👋\n\nTenho uma condição especial pra você 🎁\n\nIndique um amigo e, se ele assinar, você ganha 1 mês totalmente grátis!\n\nAproveite! Comece a indicar a galera :)`;
-  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-}
 
 interface ExpirationSectionProps {
   title: string;
@@ -206,22 +200,22 @@ function ExpiredItem({ client, onRenew }: { client: Client; onRenew?: (id: strin
           </AlertDialog>
         )}
         <a
-          href={buildWhatsAppUrl(client, "vencido")}
+          href={buildCobrarRenovacaoUrl(client)}
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 transition-colors text-xs font-medium"
         >
           <MessageCircle className="w-3.5 h-3.5" />
-          Remarketing
+          💬 Cobrar renovação
         </a>
         <a
-          href={buildRecuperarUrl(client)}
+          href={buildRecuperarClienteUrl(client)}
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 transition-colors text-xs font-medium"
         >
           <Gift className="w-3.5 h-3.5" />
-          Recuperar Cliente 🎁
+          🎁 Recuperar cliente
         </a>
       </div>
     </div>
