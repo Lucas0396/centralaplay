@@ -67,7 +67,7 @@ describe("mensagens dos clientes vencidos", () => {
 
   it("usa o link do painel Live para clientes Live", () => {
     const msg = gerarMensagemRecuperarCliente(makeClient({ painel: "LIVE" }));
-    expect(msg).toContain("https://planosiptv.lovable.app");
+    expect(msg).toContain("https://planosaplay.lovable.app");
     expect(msg).not.toContain(LINK_UNITV);
   });
 

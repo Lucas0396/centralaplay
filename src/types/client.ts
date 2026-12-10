@@ -70,7 +70,7 @@ export interface Client {
 
 // System payment links based on painel
 export const PAYMENT_LINKS: Record<ClientPainel, string> = {
-  LIVE: "https://planosiptv.lovable.app",
+  LIVE: "https://planosaplay.lovable.app",
   UNITV: "https://planosunitv.lovable.app",
 };
 
@@ -145,7 +145,7 @@ export function getMessagePhase(expirationDate: string): MessagePhase {
 }
 
 export function gerarMensagemWhatsApp(client: Client, tipoAviso?: MessagePhase): string {
-  const link = client.linkPagamento || PAYMENT_LINKS[client.painel];
+  const link = client.painel === "LIVE" ? PAYMENT_LINKS.LIVE : (client.linkPagamento || PAYMENT_LINKS[client.painel]);
   const nome = client.name;
   const data = formatDateBR(client.expirationDate);
   const fase = tipoAviso || getMessagePhase(client.expirationDate);
@@ -173,10 +173,10 @@ export function buildWhatsAppUrl(client: Client, tipoAviso?: MessagePhase): stri
 
 /**
  * Link de pagamento atual do cliente: o link cadastrado dele ou,
- * se vazio, o link do painel (UniTV → planosunitv, Live → planosiptv).
+ * se vazio, o link do painel (UniTV → planosunitv, Live → sempre planosaplay).
  */
 export function getLinkPagamento(client: Client): string {
-  return client.linkPagamento || PAYMENT_LINKS[client.painel];
+  return client.painel === "LIVE" ? PAYMENT_LINKS.LIVE : (client.linkPagamento || PAYMENT_LINKS[client.painel]);
 }
 
 /** Mensagem de cobrança de renovação — usada apenas em clientes VENCIDOS. */
