@@ -2,7 +2,7 @@ export type ClientStatus = "active" | "expiring" | "expired";
 
 export type ClientPlan = "Basic" | "Standard" | "Premium" | "Ultra" | "Básico" | "Família" | "Gold" | "VIP" | "Plus";
 
-export type ClientPainel = "UNITV" | "LIVE";
+export type ClientPainel = "UNITV" | "LIVE" | "XPRIME";
 
 export type RenewalPriority = "high" | "medium" | "low";
 
@@ -22,6 +22,9 @@ export const PLAN_CONFIGS: Record<ClientPainel, PlanConfig[]> = {
     { nome: "Gold", duracaoDias: 180, valor: 170, descricao: "6 meses" },
     { nome: "VIP", duracaoDias: 365, valor: 340, descricao: "12 meses" },
   ],
+  XPRIME: [
+    { nome: "Básico", duracaoDias: 31, valor: 0, descricao: "31 dias" },
+  ],
   LIVE: [
     { nome: "Básico", duracaoDias: 31, valor: 25, descricao: "Mensal" },
     { nome: "Plus", duracaoDias: 90, valor: 98, descricao: "3 meses" },
@@ -31,6 +34,7 @@ export const PLAN_CONFIGS: Record<ClientPainel, PlanConfig[]> = {
 
 // Flat list of plan names per painel (for backwards compat)
 export const PLANS_BY_PAINEL: Record<ClientPainel, readonly string[]> = {
+  XPRIME: PLAN_CONFIGS.XPRIME.map((p) => p.nome),
   UNITV: PLAN_CONFIGS.UNITV.map((p) => p.nome),
   LIVE: PLAN_CONFIGS.LIVE.map((p) => p.nome),
 };
@@ -42,6 +46,7 @@ export function getPlanConfig(painel: ClientPainel, planName: string): PlanConfi
 
 // Default plan values (derived from configs)
 export const DEFAULT_PLAN_VALUES: Record<ClientPainel, Record<string, number>> = {
+  XPRIME: Object.fromEntries(PLAN_CONFIGS.XPRIME.map((p) => [p.nome, p.valor])),
   UNITV: Object.fromEntries(PLAN_CONFIGS.UNITV.map((p) => [p.nome, p.valor])),
   LIVE: Object.fromEntries(PLAN_CONFIGS.LIVE.map((p) => [p.nome, p.valor])),
 };
@@ -70,6 +75,7 @@ export interface Client {
 
 // System payment links based on painel
 export const PAYMENT_LINKS: Record<ClientPainel, string> = {
+  XPRIME: "",
   LIVE: "https://planosaplay.lovable.app",
   UNITV: "https://planosunitv.lovable.app",
 };
@@ -115,6 +121,7 @@ export function formatDateBR(dateStr: string): string {
 
 // System cost per panel (monthly)
 export const CUSTO_MENSAL_PAINEL: Record<ClientPainel, number> = {
+  XPRIME: 0,
   UNITV: 12,
   LIVE: 7,
 };

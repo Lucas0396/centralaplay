@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { XPRIME_PROFIT_PER_SALE } from "@/lib/xprime";
+import { Button } from "@/components/ui/button";
 import { Recharge } from "@/hooks/useRecharges";
 import { Client } from "@/types/client";
 import { AnimatedValue } from "@/components/AnimatedValue";
@@ -17,6 +19,8 @@ import { toast } from "sonner";
 import { formatDateBR } from "@/types/client";
 
 interface Props {
+  product?: "UNITV" | "XPRIME";
+  monthlySales?: number;
   recharges: Recharge[];
   clients: Client[];
   onAddRecharge: () => void;
@@ -48,7 +52,10 @@ const MONTH_NAMES = [
   "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
 ];
 
-export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseRecharge, onUpdateProgress }: Props) {
+export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseRecharge, onUpdateProgress, product = "UNITV", monthlySales = 0 }: Props) {
+  const isXprime = product === "XPRIME";
+  const productName = isXprime ? "Xprime TV" : "UniTV";
+  const LUCRO_POR_VENDA = isXprime ? XPRIME_PROFIT_PER_SALE : 23;
   const today = new Date();
   const currentMonth = today.getMonth() + 1;
   const currentYear = today.getFullYear();
@@ -79,7 +86,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
       (r) => r.cicloFechado && r.mesReferencia === currentMonth && r.anoReferencia === currentYear
     );
 
-    const totalVendasMes = clients.filter((c) => {
+    const totalVendasMes = isXprime ? monthlySales : clients.filter((c) => {
       const painel = c.painel?.toUpperCase() ?? "UNITV";
       if (painel !== "UNITV") return false;
       const criado = new Date(c.createdAt);
@@ -106,7 +113,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
       projecaoAnual,
       mediaDias,
     };
-  }, [recharges, clients, currentMonth, currentYear]);
+  }, [recharges, clients, currentMonth, currentYear, isXprime, monthlySales, LUCRO_POR_VENDA]);
 
   // Initialize edit fields when opening editor — always from DB-backed stats
   useEffect(() => {
@@ -117,7 +124,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
   }, [editingProgress]);
 
   const saveProgressEdit = async () => {
-    if (!stats.cicloAtual) {
+    if (!stats.cicloAtual && !isXprime) {
       toast.error("Nenhum ciclo aberto para editar.");
       return;
     }
@@ -130,7 +137,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
     if (savingRef.current) return;
     savingRef.current = true;
     try {
-      const ok = await onUpdateProgress(stats.cicloAtual.id, cur, tot);
+      const ok = await onUpdateProgress(stats.cicloAtual?.id ?? "new", cur, tot);
       if (ok) {
         setEditingProgress(false);
         toast.success(`Progresso salvo: ${cur}/${tot}`);
@@ -168,6 +175,8 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
       );
       toast.success(`✅ Ciclo fechado: ${vendas} × R$ ${LUCRO_POR_VENDA} = R$ ${lucroProporcional.toLocaleString("pt-BR")}`, { duration: 3000 });
       await onAddRecharge();
+    } catch {
+      toast.error("Não foi possível concluir a operação do ciclo.");
     } finally {
       closingRef.current = false;
     }
@@ -197,6 +206,8 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
         { duration: 3500 }
       );
       await onAddRecharge();
+    } catch {
+      toast.error("Não foi possível concluir a operação do ciclo.");
     } finally {
       closingRef.current = false;
     }
@@ -209,6 +220,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
     return yb !== ya ? yb - ya : mb - ma;
   });
 
+  const displayedSales = isXprime ? monthlySales : stats.progressoAtual;
   const progressPct = Math.min((stats.progressoAtual / stats.totalCiclo) * 100, 100);
   const isReady = stats.progressoAtual >= stats.totalCiclo;
 
@@ -221,7 +233,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
             <Zap className="w-5 h-5 text-violet-400" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-foreground uppercase tracking-widest">⚡ Controle de Ciclo — UniTV</h3>
+            <h3 className="text-sm font-bold text-foreground uppercase tracking-widest">⚡ Controle de Ciclo — {productName}</h3>
             <p className="text-muted-foreground text-[10px]">
               {CREDITOS_POR_CICLO} clientes = 1 ciclo · Lucro proporcional: R$ {LUCRO_POR_VENDA}/venda
             </p>
@@ -234,7 +246,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
           {stats.cicloAtual ? (
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <button
+                <Button
                   className="
                     relative flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold
                     transition-all duration-150 cursor-pointer select-none
@@ -247,7 +259,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
                   {isReady && (
                     <span className="absolute -top-1.5 -right-1.5 w-3 h-3 rounded-full bg-emerald-300 animate-ping" />
                   )}
-                </button>
+                </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
@@ -273,20 +285,20 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
           ) : (
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <button className="
+                <Button className="
                   flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400
                   text-white text-sm font-bold shadow-md shadow-emerald-500/30
                   hover:shadow-lg transition-all duration-150 active:scale-95 cursor-pointer
                 ">
                   <RefreshCw className="w-4 h-4" />
                   Registrar Recarga
-                </button>
+                </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>Registrar Recarga de Créditos</AlertDialogTitle>
                   <AlertDialogDescription>
-                    Isso iniciará um novo ciclo. Os próximos {CREDITOS_POR_CICLO} clientes UniTV cadastrados serão contados.
+                    Isso iniciará um novo ciclo. Os próximos {CREDITOS_POR_CICLO} clientes {productName} cadastrados serão contados.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -301,14 +313,14 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
           {stats.cicloAtual && (
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <button className="
+                <Button className="
                   flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500
                   text-white text-sm font-bold shadow-md shadow-violet-600/30
                   hover:shadow-lg transition-all duration-150 active:scale-95 cursor-pointer
                 ">
                   <Lock className="w-4 h-4" />
                   Fechar ciclo
-                </button>
+                </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
@@ -337,7 +349,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
       <div className="p-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
         {/* Progress */}
         <ExplainableCard
-          explanation="Quantidade de clientes UnitTV cadastrados desde a última recarga. Você pode editar manualmente o valor atual e o total clicando no ícone de lápis."
+          explanation={`Quantidade de vendas ${productName} desde a última recarga.`}
           className={`border rounded-lg p-4 flex flex-col gap-1 col-span-2 sm:col-span-1 ${
             isReady
               ? "bg-emerald-400/10 border-emerald-400/30"
@@ -349,15 +361,15 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
               <Battery className="w-3.5 h-3.5" />
               Progresso
             </span>
-            {stats.cicloAtual && !editingProgress && (
-              <button
+            {(stats.cicloAtual || isXprime) && !editingProgress && (
+              <Button
                 type="button"
                 onClick={(e) => { e.stopPropagation(); setEditingProgress(true); }}
                 className="text-muted-foreground hover:text-foreground transition-colors"
                 title="Editar progresso"
               >
                 <Pencil className="w-3 h-3" />
-              </button>
+              </Button>
             )}
           </div>
 
@@ -379,32 +391,32 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
                   onChange={(e) => setEditTotal(e.target.value)}
                   className="w-14 h-8 px-2 text-sm font-bold rounded-md bg-background border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-violet-400"
                 />
-                <button
+                <Button
                   type="button"
                   onClick={saveProgressEdit}
                   className="ml-1 w-7 h-7 flex items-center justify-center rounded-md bg-emerald-500 hover:bg-emerald-400 text-white transition-colors"
                   title="Salvar"
                 >
                   <Check className="w-3.5 h-3.5" />
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   onClick={() => setEditingProgress(false)}
                   className="w-7 h-7 flex items-center justify-center rounded-md bg-muted hover:bg-muted/70 text-muted-foreground transition-colors"
                   title="Cancelar"
                 >
                   <X className="w-3.5 h-3.5" />
-                </button>
+                </Button>
               </div>
               <p className="text-[10px] text-muted-foreground">Edite o valor atual e o total do ciclo</p>
             </div>
           ) : (
             <p className={`text-2xl font-bold ${isReady ? "text-emerald-400" : "text-foreground"}`}>
-              {stats.cicloAtual ? `${stats.progressoAtual}/${stats.totalCiclo}` : "—"}
+              {stats.cicloAtual || isXprime ? `${stats.progressoAtual}/${stats.totalCiclo}` : "—"}
             </p>
           )}
 
-          {stats.cicloAtual && !editingProgress && (
+          {(stats.cicloAtual || isXprime) && !editingProgress && (
             <>
               <div className="w-full bg-muted/30 rounded-full h-2 mt-1">
                 <div
@@ -440,7 +452,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
 
         {/* Lucro do mês — baseado APENAS no progresso do ciclo atual */}
         <ExplainableCard
-          explanation={`Lucro do ciclo atual: ${stats.progressoAtual} venda${stats.progressoAtual !== 1 ? "s" : ""} × R$${LUCRO_POR_VENDA} = R$${(stats.progressoAtual * LUCRO_POR_VENDA).toLocaleString("pt-BR")}. Reseta ao iniciar um novo ciclo.`}
+          explanation={`Lucro ${isXprime ? "do mês" : "do ciclo atual"}: ${displayedSales} venda${stats.progressoAtual !== 1 ? "s" : ""} × R$${LUCRO_POR_VENDA} = R$${(stats.progressoAtual * LUCRO_POR_VENDA).toLocaleString("pt-BR")}. Reseta ao iniciar um novo ciclo.`}
           className="bg-emerald-400/5 border border-emerald-400/20 rounded-lg p-4 flex flex-col gap-1"
         >
           <div className="flex items-center gap-2 text-emerald-400 text-[11px] uppercase tracking-wider font-medium">
@@ -448,10 +460,10 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
             Lucro do mês
           </div>
           <p className="text-2xl font-bold text-emerald-400">
-            R$ <AnimatedValue value={stats.progressoAtual * LUCRO_POR_VENDA} />
+            R$ <AnimatedValue value={displayedSales * LUCRO_POR_VENDA} />
           </p>
           <p className="text-[10px] text-muted-foreground">
-            {stats.progressoAtual} venda{stats.progressoAtual !== 1 ? "s" : ""} × R$ {LUCRO_POR_VENDA}
+            {displayedSales} venda{displayedSales !== 1 ? "s" : ""} × R$ {LUCRO_POR_VENDA}
           </p>
         </ExplainableCard>
 
@@ -475,7 +487,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
 
       {/* Monthly History */}
       <div className="border-t border-border">
-        <button
+        <Button
           onClick={() => setHistoryOpen((v) => !v)}
           className="w-full flex items-center justify-between px-4 py-3 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/20 transition-colors uppercase tracking-widest"
         >
@@ -489,7 +501,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
             )}
           </span>
           {historyOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-        </button>
+        </Button>
 
         {historyOpen && (
           <div className="px-4 pb-4 space-y-4 animate-fade-in">

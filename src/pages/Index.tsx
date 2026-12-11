@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useClients } from "@/hooks/useClients";
 import { usePayments } from "@/hooks/usePayments";
+import { useXprimeRecharges } from "@/hooks/useXprimeRecharges";
 import { useRecharges } from "@/hooks/useRecharges";
 import { ClientRow } from "@/components/ClientRow";
 import { ClientForm } from "@/components/ClientForm";
@@ -28,6 +29,7 @@ const Index = () => {
   const { clients, loading, addClient, updateClient, deleteClient, renewClient } = useClients();
   const { payments, refetchPayments } = usePayments();
   const { recharges, addRecharge, closeRecharge, updateCycleProgress } = useRecharges();
+  const xprime = useXprimeRecharges();
   const { user, signOut } = useAuth();
   const [showForm, setShowForm] = useState(false);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
@@ -55,7 +57,7 @@ const Index = () => {
     { id: "vencimentos", label: "Vencimentos", desc: "Hoje, 3 dias, 7 dias", icon: CalendarClock },
     { id: "vencidos", label: "🔴 Clientes Vencidos", desc: "Renovação, cobrança, recuperação", icon: XCircle },
     { id: "financeiro", label: "Financeiro", desc: "Receita, histórico, indicadores", icon: Wallet },
-    { id: "ciclos", label: "Controle de Ciclo", desc: "UniTV: progresso, lucro, histórico", icon: RefreshCw },
+    { id: "ciclos", label: "Controle de Ciclo", desc: "UniTV e Xprime TV: progresso, lucro, histórico", icon: RefreshCw },
   ];
   const currentItem = menuItems.find((m) => m.id === secao) ?? menuItems[0];
 
@@ -290,6 +292,7 @@ const Index = () => {
             </div>}
             {(secao === "dashboard" || secao === "ciclos") && <div id="section-ciclos" className="space-y-3 scroll-mt-20">
               <UnitvRechargePanel recharges={recharges} clients={clients} onAddRecharge={addRecharge} onCloseRecharge={closeRecharge} onUpdateProgress={updateCycleProgress} />
+              <UnitvRechargePanel product="XPRIME" monthlySales={xprime.monthlySales} recharges={xprime.recharges} clients={clients} onAddRecharge={xprime.addRecharge} onCloseRecharge={xprime.closeRecharge} onUpdateProgress={xprime.updateCycleProgress} />
             </div>}
           </div>
         )}

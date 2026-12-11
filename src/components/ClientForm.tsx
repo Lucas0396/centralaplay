@@ -14,7 +14,7 @@ interface ClientFormProps {
   onRenew?: (id: string) => Promise<void>;
 }
 
-const paineis: ClientPainel[] = ["UNITV", "LIVE"];
+const paineis: ClientPainel[] = ["UNITV", "LIVE", "XPRIME"];
 
 const defaultForm = {
   name: "",
@@ -207,7 +207,7 @@ export function ClientForm({ client, onSave, onClose, onRenew }: ClientFormProps
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label="Servidor" icon={<LayoutGrid className="w-4 h-4" />}>
                 <select value={form.painel} onChange={(e) => handlePainelChange(e.target.value as ClientPainel)} className="form-input">
-                  {paineis.map((p) => <option key={p} value={p}>{p}</option>)}
+                  {paineis.map((p) => <option key={p} value={p}>{p === "XPRIME" ? "Xprime TV" : p}</option>)}
                 </select>
               </Field>
               <Field label="Plano" icon={<Tv className="w-4 h-4" />}>

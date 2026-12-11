@@ -184,12 +184,122 @@ export type Database = {
         }
         Relationships: []
       }
+      xprime_recharges: {
+        Row: {
+          ano_referencia: number
+          ciclo_fechado: boolean
+          created_at: string
+          data_fechamento: string | null
+          data_recarga: string
+          dias_para_fechar: number | null
+          id: string
+          investimento: number
+          lucro: number
+          mes_referencia: number
+          quantidade_creditos: number
+          receita: number
+          user_id: string
+          vendas_no_ciclo: number
+        }
+        ComputedFields: never
+        Insert: {
+          ano_referencia: number
+          ciclo_fechado?: boolean
+          created_at?: string
+          data_fechamento?: string | null
+          data_recarga?: string
+          dias_para_fechar?: number | null
+          id?: string
+          investimento?: number
+          lucro?: number
+          mes_referencia: number
+          quantidade_creditos?: number
+          receita?: number
+          user_id: string
+          vendas_no_ciclo?: number
+        }
+        Update: {
+          ano_referencia?: number
+          ciclo_fechado?: boolean
+          created_at?: string
+          data_fechamento?: string | null
+          data_recarga?: string
+          dias_para_fechar?: number | null
+          id?: string
+          investimento?: number
+          lucro?: number
+          mes_referencia?: number
+          quantidade_creditos?: number
+          receita?: number
+          user_id?: string
+          vendas_no_ciclo?: number
+        }
+        Relationships: []
+      }
+      xprime_sales: {
+        Row: {
+          client_id: string | null
+          created_at: string
+          event_key: string
+          id: string
+          origin: string
+          quantity: number
+          recharge_id: string
+          sale_date: string
+          unit_profit: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id?: string | null
+          created_at?: string
+          event_key: string
+          id?: string
+          origin: string
+          quantity?: number
+          recharge_id: string
+          sale_date?: string
+          unit_profit?: number
+          user_id: string
+        }
+        Update: {
+          client_id?: string | null
+          created_at?: string
+          event_key?: string
+          id?: string
+          origin?: string
+          quantity?: number
+          recharge_id?: string
+          sale_date?: string
+          unit_profit?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xprime_sales_recharge_id_fkey"
+            columns: ["recharge_id"]
+            isOneToOne: false
+            referencedRelation: "xprime_recharges"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      xprime_cycle_action: {
+        Args: {
+          p_action: string
+          p_client_id?: string
+          p_current?: number
+          p_cycle_id?: string
+          p_payment_id?: string
+          p_total?: number
+        }
+        Returns: string
+      }
     }
     Enums: {
       client_plan: "Basic" | "Standard" | "Premium" | "Ultra"

@@ -20,6 +20,7 @@ const PLAN_TO_DB: Record<string, string> = {
 // Map DB enum values → Portuguese UI labels (per painel)
 const DB_TO_PLAN_LABEL: Record<string, Record<string, string>> = {
   UNITV: { "Basic": "Básico", "Standard": "Família", "Premium": "Gold", "Ultra": "VIP" },
+  XPRIME: { "Basic": "Básico", "Standard": "Família", "Premium": "Gold", "Ultra": "VIP" },
   LIVE: { "Basic": "Básico", "Standard": "Plus", "Premium": "Gold", "Ultra": "VIP" },
 };
 
@@ -65,6 +66,15 @@ async function incrementUnitvCycle(userId: string) {
     });
     if (insErr) console.error("[APLAY] Erro ao criar novo ciclo UniTV:", insErr);
   }
+}
+
+async function registerXprimeSale(clientId: string, paymentId?: string) {
+  const { error } = await supabase.rpc("xprime_cycle_action", { p_action: "sale", p_client_id: clientId, p_payment_id: paymentId });
+  if (error) {
+    console.error("[APLAY] Erro ao registrar venda Xprime:", error);
+    toast.error(`Venda salva, mas o ciclo Xprime não atualizou: ${error.message}`);
+  }
+  window.dispatchEvent(new Event("xprime-changed"));
 }
 
 function rowToClient(row: Record<string, unknown>): Client {
@@ -206,6 +216,7 @@ export function useClients() {
         if (client.painel === "UNITV") {
           await incrementUnitvCycle(user.id);
         }
+        if (client.painel === "XPRIME") await registerXprimeSale(data.id);
         toast.success("Cliente salvo com sucesso ✅");
       }
     },
@@ -345,7 +356,7 @@ export function useClients() {
       setClients((prev) =>
         prev.map((c) => (c.id === id ? rowToClient(data as Record<string, unknown>) : c))
       );
-      await (supabase as any).from("payments").insert({
+      const { data: renewalPayment, error: paymentError } = await supabase.from("payments").insert({
         client_id: id,
         user_id: user?.id,
         valor_pago: client.valorPlano || 0,
@@ -354,7 +365,11 @@ export function useClients() {
         data_pagamento: `${today}T12:00:00-03:00`,
         painel: client.painel,
         plano: PLAN_TO_DB[client.plan] || client.plan,
-      });
+      }).select("id").single();
+      if (client.painel === "XPRIME") {
+        if (paymentError) toast.error(`Renovação salva, mas pagamento não registrado: ${paymentError.message}`);
+        else if (renewalPayment) await registerXprimeSale(id, renewalPayment.id);
+      }
       // Incrementa ciclo UniTV em renovação (apenas painel UNITV)
       if (client.painel === "UNITV" && user?.id) {
         await incrementUnitvCycle(user.id);
