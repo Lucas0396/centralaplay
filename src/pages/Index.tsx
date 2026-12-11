@@ -53,7 +53,7 @@ const Index = () => {
     { id: "dashboard", label: "Dashboard", desc: "Visão geral", icon: LayoutDashboard },
     { id: "clientes", label: "Clientes", desc: "Todos, ativos, expirando, pesquisa", icon: Users },
     { id: "vencimentos", label: "Vencimentos", desc: "Hoje, 3 dias, 7 dias", icon: CalendarClock },
-    { id: "vencidos", label: "Clientes Vencidos", desc: "Renovação, cobrança, recuperação", icon: XCircle },
+    { id: "vencidos", label: "🔴 Clientes Vencidos", desc: "Renovação, cobrança, recuperação", icon: XCircle },
     { id: "financeiro", label: "Financeiro", desc: "Receita, histórico, indicadores", icon: Wallet },
     { id: "ciclos", label: "Controle de Ciclo", desc: "UniTV: progresso, lucro, histórico", icon: RefreshCw },
   ];
@@ -269,7 +269,7 @@ const Index = () => {
               </div>
               <RevenueCards clients={clients} />
             </div>}
-            {secao === "financeiro" && <div id="section-receita" className="space-y-3 scroll-mt-20">
+            {(secao === "dashboard" || secao === "financeiro") && <div id="section-receita" className="space-y-3 scroll-mt-20">
               <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                 <div className="flex-1">
                   <h3 className="text-sm font-bold text-foreground uppercase tracking-widest">💰 RECEITA RECEBIDA</h3>
@@ -288,14 +288,14 @@ const Index = () => {
                 <LiveProjectionCard payments={payments} clients={clients} />
               </div>
             </div>}
-            {secao === "ciclos" && <div id="section-ciclos" className="space-y-3 scroll-mt-20">
+            {(secao === "dashboard" || secao === "ciclos") && <div id="section-ciclos" className="space-y-3 scroll-mt-20">
               <UnitvRechargePanel recharges={recharges} clients={clients} onAddRecharge={addRecharge} onCloseRecharge={closeRecharge} onUpdateProgress={updateCycleProgress} />
             </div>}
           </div>
         )}
 
         {/* Expiration Dashboard */}
-        {!loading && secao === "vencimentos" && (
+        {!loading && (secao === "dashboard" || secao === "vencimentos") && (
           <div id="section-vencimentos" className="scroll-mt-20">
             <ExpirationDashboard clients={clients} onRenew={handleRenew} only="proximos" />
           </div>
