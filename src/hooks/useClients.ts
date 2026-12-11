@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Client, ClientPlan, ClientPainel, calcularVencimento } from "@/types/client";
@@ -108,6 +108,7 @@ export function useClients() {
   const { user } = useAuth();
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
+  const xprimeRenewals = useRef(new Set<string>());
 
   const fetchClients = useCallback(async () => {
     if (!user) return;
@@ -328,6 +329,9 @@ export function useClients() {
   const renewClient = useCallback(async (id: string) => {
     const client = clients.find((c) => c.id === id);
     if (!client) return;
+    if (client.painel === "XPRIME" && xprimeRenewals.current.has(id)) return;
+    if (client.painel === "XPRIME") xprimeRenewals.current.add(id);
+    try {
     // Usa fuso horário do Brasil para "hoje", evitando que pagamentos noturnos caiam no dia seguinte (UTC)
     const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
     const duracaoDias = client.duracaoDias || 31;
@@ -376,6 +380,7 @@ export function useClients() {
       }
       toast.success("Renovação confirmada ✅");
     }
+    } finally { xprimeRenewals.current.delete(id); }
   }, [clients, user]);
 
   return { clients, loading, addClient, updateClient, deleteClient, renewClient };

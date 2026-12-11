@@ -32,8 +32,6 @@ interface Props {
 }
 
 const CREDITOS_POR_CICLO = 10;
-const LUCRO_POR_CICLO = 230;
-const LUCRO_POR_VENDA = LUCRO_POR_CICLO / CREDITOS_POR_CICLO; // 23
 const INVESTIMENTO_POR_CICLO = 120;
 
 function groupByMonth(recharges: Recharge[]): Record<string, Recharge[]> {
@@ -56,7 +54,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
   const isXprime = product === "XPRIME";
   const productName = isXprime ? "Xprime TV" : "UniTV";
   const LUCRO_POR_VENDA = isXprime ? XPRIME_PROFIT_PER_SALE : 23;
-  const today = new Date();
+  const today = isXprime ? new Date(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" })) : new Date();
   const currentMonth = today.getMonth() + 1;
   const currentYear = today.getFullYear();
   const closingRef = useRef(false);
@@ -170,7 +168,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
         vendas,
         stats.diasDesdeRecarga,
         0,
-        INVESTIMENTO_POR_CICLO,
+        isXprime ? 0 : INVESTIMENTO_POR_CICLO,
         lucroProporcional
       );
       toast.success(`✅ Ciclo fechado: ${vendas} × R$ ${LUCRO_POR_VENDA} = R$ ${lucroProporcional.toLocaleString("pt-BR")}`, { duration: 3000 });
@@ -198,7 +196,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
         vendas,
         stats.diasDesdeRecarga,
         0,
-        INVESTIMENTO_POR_CICLO,
+        isXprime ? 0 : INVESTIMENTO_POR_CICLO,
         lucroProporcional
       );
       toast.success(
@@ -246,7 +244,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
           {stats.cicloAtual ? (
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button
+                <Button variant="ghost" size="cycle"
                   className="
                     relative flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold
                     transition-all duration-150 cursor-pointer select-none
@@ -285,7 +283,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
           ) : (
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button className="
+                <Button variant="ghost" size="cycle" className="
                   flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400
                   text-white text-sm font-bold shadow-md shadow-emerald-500/30
                   hover:shadow-lg transition-all duration-150 active:scale-95 cursor-pointer
@@ -313,7 +311,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
           {stats.cicloAtual && (
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button className="
+                <Button variant="ghost" size="cycle" className="
                   flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500
                   text-white text-sm font-bold shadow-md shadow-violet-600/30
                   hover:shadow-lg transition-all duration-150 active:scale-95 cursor-pointer
@@ -329,8 +327,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
                     O ciclo será fechado com {stats.progressoAtual} venda{stats.progressoAtual !== 1 ? "s" : ""}.
                     {" "}Um lucro proporcional de{" "}
                     <strong>R$ {(stats.progressoAtual * LUCRO_POR_VENDA).toLocaleString("pt-BR")}</strong>
-                    {" "}({stats.progressoAtual} × R$ {LUCRO_POR_VENDA}) será adicionado ao Lucro do mês
-                    e ao histórico financeiro. Um novo ciclo será iniciado automaticamente.
+                    {" "}({stats.progressoAtual} × R$ {LUCRO_POR_VENDA}) {isXprime ? "será registrado no histórico Xprime, sem alterar os outros produtos." : "será adicionado ao Lucro do mês e ao histórico financeiro."} Um novo ciclo será iniciado automaticamente.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -362,7 +359,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
               Progresso
             </span>
             {(stats.cicloAtual || isXprime) && !editingProgress && (
-              <Button
+              <Button variant="ghost" size="cycle"
                 type="button"
                 onClick={(e) => { e.stopPropagation(); setEditingProgress(true); }}
                 className="text-muted-foreground hover:text-foreground transition-colors"
@@ -391,7 +388,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
                   onChange={(e) => setEditTotal(e.target.value)}
                   className="w-14 h-8 px-2 text-sm font-bold rounded-md bg-background border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-violet-400"
                 />
-                <Button
+                <Button variant="ghost" size="cycle"
                   type="button"
                   onClick={saveProgressEdit}
                   className="ml-1 w-7 h-7 flex items-center justify-center rounded-md bg-emerald-500 hover:bg-emerald-400 text-white transition-colors"
@@ -399,7 +396,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
                 >
                   <Check className="w-3.5 h-3.5" />
                 </Button>
-                <Button
+                <Button variant="ghost" size="cycle"
                   type="button"
                   onClick={() => setEditingProgress(false)}
                   className="w-7 h-7 flex items-center justify-center rounded-md bg-muted hover:bg-muted/70 text-muted-foreground transition-colors"
@@ -452,7 +449,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
 
         {/* Lucro do mês — baseado APENAS no progresso do ciclo atual */}
         <ExplainableCard
-          explanation={`Lucro ${isXprime ? "do mês" : "do ciclo atual"}: ${displayedSales} venda${stats.progressoAtual !== 1 ? "s" : ""} × R$${LUCRO_POR_VENDA} = R$${(stats.progressoAtual * LUCRO_POR_VENDA).toLocaleString("pt-BR")}. Reseta ao iniciar um novo ciclo.`}
+          explanation={`Lucro ${isXprime ? "do mês" : "do ciclo atual"}: ${displayedSales} venda${displayedSales !== 1 ? "s" : ""} × R$${LUCRO_POR_VENDA} = R$${(displayedSales * LUCRO_POR_VENDA).toLocaleString("pt-BR")}. ${isXprime ? "Somente vendas e ajustes Xprime do mês atual." : "Reseta ao iniciar um novo ciclo."}`}
           className="bg-emerald-400/5 border border-emerald-400/20 rounded-lg p-4 flex flex-col gap-1"
         >
           <div className="flex items-center gap-2 text-emerald-400 text-[11px] uppercase tracking-wider font-medium">
@@ -487,7 +484,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
 
       {/* Monthly History */}
       <div className="border-t border-border">
-        <Button
+        <Button variant="ghost" size="cycle"
           onClick={() => setHistoryOpen((v) => !v)}
           className="w-full flex items-center justify-between px-4 py-3 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/20 transition-colors uppercase tracking-widest"
         >

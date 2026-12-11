@@ -23,7 +23,7 @@ export const PLAN_CONFIGS: Record<ClientPainel, PlanConfig[]> = {
     { nome: "VIP", duracaoDias: 365, valor: 340, descricao: "12 meses" },
   ],
   XPRIME: [
-    { nome: "Básico", duracaoDias: 31, valor: 0, descricao: "31 dias" },
+    { nome: "Básico", duracaoDias: 31, valor: 30, descricao: "31 dias" },
   ],
   LIVE: [
     { nome: "Básico", duracaoDias: 31, valor: 25, descricao: "Mensal" },
@@ -121,7 +121,7 @@ export function formatDateBR(dateStr: string): string {
 
 // System cost per panel (monthly)
 export const CUSTO_MENSAL_PAINEL: Record<ClientPainel, number> = {
-  XPRIME: 0,
+  XPRIME: 12,
   UNITV: 12,
   LIVE: 7,
 };

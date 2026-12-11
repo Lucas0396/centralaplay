@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
 import { useAuth } from "@/contexts/AuthContext";
 import { Recharge } from "@/hooks/useRecharges";
 import { xprimeMonthlySales } from "@/lib/xprime";
@@ -37,7 +38,7 @@ export function useXprimeRecharges() {
     const midnight = setInterval(refresh, 60000);
     return () => { clearTimeout(timer); clearInterval(midnight); window.removeEventListener("xprime-changed", refresh); window.removeEventListener("focus", refresh); void supabase.removeChannel(channel); };
   }, [user, fetch]);
-  const action = useCallback(async (args: Parameters<typeof supabase.rpc<"xprime_cycle_action">>[1]) => {
+  const action = useCallback(async (args: Database["public"]["Functions"]["xprime_cycle_action"]["Args"]) => {
     const { error } = await supabase.rpc("xprime_cycle_action", args);
     if (error) { toast.error(`Erro no ciclo Xprime: ${error.message}`); return false; }
     await fetch();
