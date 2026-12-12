@@ -244,7 +244,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
           {stats.cicloAtual ? (
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="ghost" size="cycle"
+                <Button variant="cycle" size="cycle"
                   className="
                     relative flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold
                     transition-all duration-150 cursor-pointer select-none
@@ -283,7 +283,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
           ) : (
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="ghost" size="cycle" className="
+                <Button variant="cycle" size="cycle" className="
                   flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400
                   text-white text-sm font-bold shadow-md shadow-emerald-500/30
                   hover:shadow-lg transition-all duration-150 active:scale-95 cursor-pointer
@@ -311,7 +311,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
           {stats.cicloAtual && (
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="ghost" size="cycle" className="
+                <Button variant="cycle" size="cycle" className="
                   flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500
                   text-white text-sm font-bold shadow-md shadow-violet-600/30
                   hover:shadow-lg transition-all duration-150 active:scale-95 cursor-pointer
@@ -359,7 +359,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
               Progresso
             </span>
             {(stats.cicloAtual || isXprime) && !editingProgress && (
-              <Button variant="ghost" size="cycle"
+              <Button variant="cycle" size="cycle"
                 type="button"
                 onClick={(e) => { e.stopPropagation(); setEditingProgress(true); }}
                 className="text-muted-foreground hover:text-foreground transition-colors"
@@ -388,7 +388,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
                   onChange={(e) => setEditTotal(e.target.value)}
                   className="w-14 h-8 px-2 text-sm font-bold rounded-md bg-background border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-violet-400"
                 />
-                <Button variant="ghost" size="cycle"
+                <Button variant="cycle" size="cycle"
                   type="button"
                   onClick={saveProgressEdit}
                   className="ml-1 w-7 h-7 flex items-center justify-center rounded-md bg-emerald-500 hover:bg-emerald-400 text-white transition-colors"
@@ -396,7 +396,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
                 >
                   <Check className="w-3.5 h-3.5" />
                 </Button>
-                <Button variant="ghost" size="cycle"
+                <Button variant="cycle" size="cycle"
                   type="button"
                   onClick={() => setEditingProgress(false)}
                   className="w-7 h-7 flex items-center justify-center rounded-md bg-muted hover:bg-muted/70 text-muted-foreground transition-colors"
@@ -442,7 +442,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
             Ciclos concluídos
           </div>
           <p className="text-2xl font-bold text-foreground">
-            <AnimatedValue value={stats.ciclosFechados} />
+            <AnimatedValue value={stats.ciclosFechados} prefix={isXprime ? "" : undefined} decimals={isXprime ? 0 : undefined} />
           </p>
           <p className="text-[10px] text-muted-foreground">neste mês</p>
         </ExplainableCard>
@@ -457,7 +457,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
             Lucro do mês
           </div>
           <p className="text-2xl font-bold text-emerald-400">
-            R$ <AnimatedValue value={displayedSales * LUCRO_POR_VENDA} />
+            R$ <AnimatedValue value={displayedSales * LUCRO_POR_VENDA} prefix={isXprime ? "" : undefined} />
           </p>
           <p className="text-[10px] text-muted-foreground">
             {displayedSales} venda{displayedSales !== 1 ? "s" : ""} × R$ {LUCRO_POR_VENDA}
@@ -474,7 +474,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
             Projeção anual
           </div>
           <p className="text-2xl font-bold text-foreground">
-            R$ <AnimatedValue value={stats.projecaoAnual} />
+            R$ <AnimatedValue value={stats.projecaoAnual} prefix={isXprime ? "" : undefined} />
           </p>
           <p className="text-[10px] text-muted-foreground">
             {stats.mediaDias ? `Média: ${stats.mediaDias}d/ciclo` : "lucro mensal × 12"}
@@ -484,7 +484,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
 
       {/* Monthly History */}
       <div className="border-t border-border">
-        <Button variant="ghost" size="cycle"
+        <Button variant="cycle" size="cycle"
           onClick={() => setHistoryOpen((v) => !v)}
           className="w-full flex items-center justify-between px-4 py-3 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/20 transition-colors uppercase tracking-widest"
         >
