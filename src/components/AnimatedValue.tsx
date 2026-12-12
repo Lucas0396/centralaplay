@@ -40,7 +40,7 @@ export function AnimatedValue({ value, duration = 1000, prefix = "R$ ", decimals
 
   return (
     <span>
-      {prefix}{display.toFixed(decimals)}
+      {prefix}{display.toFixed(decimals).replace(".", ",")}
     </span>
   );
 }

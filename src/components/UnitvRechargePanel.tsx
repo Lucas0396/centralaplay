@@ -53,7 +53,7 @@ const MONTH_NAMES = [
 export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseRecharge, onUpdateProgress, product = "UNITV", monthlySales = 0 }: Props) {
   const isXprime = product === "XPRIME";
   const productName = isXprime ? "Xprime TV" : "UniTV";
-  const LUCRO_POR_VENDA = isXprime ? XPRIME_PROFIT_PER_SALE : 23;
+  const LUCRO_POR_VENDA = isXprime ? XPRIME_PROFIT_PER_SALE : 24.5;
   const today = isXprime ? new Date(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" })) : new Date();
   const currentMonth = today.getMonth() + 1;
   const currentYear = today.getFullYear();
@@ -233,7 +233,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
           <div>
             <h3 className="text-sm font-bold text-foreground uppercase tracking-widest">⚡ Controle de Ciclo — {productName}</h3>
             <p className="text-muted-foreground text-[10px]">
-              {CREDITOS_POR_CICLO} clientes = 1 ciclo · Lucro proporcional: R$ {LUCRO_POR_VENDA}/venda
+              {CREDITOS_POR_CICLO} clientes = 1 ciclo · Lucro proporcional: R$ {LUCRO_POR_VENDA.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}/venda
             </p>
           </div>
         </div>
@@ -265,8 +265,8 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
                     {isReady ? "Registrar Recarga e fechar ciclo?" : "Ciclo incompleto"}
                   </AlertDialogTitle>
                   <AlertDialogDescription>
-                    {isReady
-                      ? `O ciclo será fechado com lucro de R$ ${(stats.progressoAtual * LUCRO_POR_VENDA).toLocaleString("pt-BR")} (${stats.progressoAtual} × R$ ${LUCRO_POR_VENDA}). Um novo ciclo será iniciado automaticamente.`
+                                          {isReady
+                        ? `O ciclo será fechado com lucro de R$ ${(stats.progressoAtual * LUCRO_POR_VENDA).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (${stats.progressoAtual} × R$ ${LUCRO_POR_VENDA.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}). Um novo ciclo será iniciado automaticamente.`
                       : `Você tem ${stats.progressoAtual} de ${stats.totalCiclo} clientes necessários. Para fechar incompleto, use o botão "Fechar ciclo".`}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
@@ -326,8 +326,8 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
                   <AlertDialogDescription>
                     O ciclo será fechado com {stats.progressoAtual} venda{stats.progressoAtual !== 1 ? "s" : ""}.
                     {" "}Um lucro proporcional de{" "}
-                    <strong>R$ {(stats.progressoAtual * LUCRO_POR_VENDA).toLocaleString("pt-BR")}</strong>
-                    {" "}({stats.progressoAtual} × R$ {LUCRO_POR_VENDA}) {isXprime ? "será registrado no histórico Xprime, sem alterar os outros produtos." : "será adicionado ao Lucro do mês e ao histórico financeiro."} Um novo ciclo será iniciado automaticamente.
+                    <strong>R$ {(stats.progressoAtual * LUCRO_POR_VENDA).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+                    {" "}({stats.progressoAtual} × R$ {LUCRO_POR_VENDA.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}) {isXprime ? "será registrado no histórico Xprime, sem alterar os outros produtos." : "será adicionado ao Lucro do mês e ao histórico financeiro."} Um novo ciclo será iniciado automaticamente.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -449,7 +449,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
 
         {/* Lucro do mês — baseado APENAS no progresso do ciclo atual */}
         <ExplainableCard
-          explanation={`Lucro ${isXprime ? "do mês" : "do ciclo atual"}: ${displayedSales} venda${displayedSales !== 1 ? "s" : ""} × R$${LUCRO_POR_VENDA} = R$${(displayedSales * LUCRO_POR_VENDA).toLocaleString("pt-BR")}. ${isXprime ? "Somente vendas e ajustes Xprime do mês atual." : "Reseta ao iniciar um novo ciclo."}`}
+          explanation={`Lucro ${isXprime ? "do mês" : "do ciclo atual"}: ${displayedSales} venda${displayedSales !== 1 ? "s" : ""} × R$${LUCRO_POR_VENDA.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} = R$${(displayedSales * LUCRO_POR_VENDA).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}. ${isXprime ? "Somente vendas e ajustes Xprime do mês atual." : "Reseta ao iniciar um novo ciclo."}`}
           className="bg-emerald-400/5 border border-emerald-400/20 rounded-lg p-4 flex flex-col gap-1"
         >
           <div className="flex items-center gap-2 text-emerald-400 text-[11px] uppercase tracking-wider font-medium">
@@ -460,7 +460,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
             R$ <AnimatedValue value={displayedSales * LUCRO_POR_VENDA} prefix={isXprime ? "" : undefined} />
           </p>
           <p className="text-[10px] text-muted-foreground">
-            {displayedSales} venda{displayedSales !== 1 ? "s" : ""} × R$ {LUCRO_POR_VENDA}
+            {displayedSales} venda{displayedSales !== 1 ? "s" : ""} × R$ {LUCRO_POR_VENDA.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </p>
         </ExplainableCard>
 
@@ -520,7 +520,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
                       <div className="flex items-center gap-2">
                         <span className="text-[10px] text-muted-foreground">{cycles.length} ciclo{cycles.length !== 1 ? "s" : ""}</span>
                         <span className="text-xs text-emerald-400 font-semibold">
-                          R$ {totalMonth.toLocaleString("pt-BR")}
+                          R$ {totalMonth.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </span>
                       </div>
                     </div>
@@ -542,10 +542,10 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
                             </div>
                             <div className="flex items-center gap-2">
                               <span className="text-[10px] text-muted-foreground">
-                                {r.vendasNoCiclo} cliente{r.vendasNoCiclo !== 1 ? "s" : ""} × R$ {LUCRO_POR_VENDA}
+                                {r.vendasNoCiclo} cliente{r.vendasNoCiclo !== 1 ? "s" : ""} × R$ {LUCRO_POR_VENDA.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                               </span>
                               <span className="text-xs font-bold text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded-md">
-                                R$ {lucroCiclo.toLocaleString("pt-BR")}
+                                R$ {lucroCiclo.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                               </span>
                             </div>
                           </div>
@@ -571,7 +571,7 @@ export function UnitvRechargePanel({ recharges, clients, onAddRecharge, onCloseR
             <div key={v} className="flex items-center justify-between bg-muted/20 border border-border rounded-md px-3 py-1.5">
               <span className="text-[11px] text-muted-foreground font-medium">{v} vendas</span>
               <span className="text-[11px] text-foreground font-bold">
-                R$ {(v * LUCRO_POR_VENDA).toLocaleString("pt-BR")}
+                R$ {(v * LUCRO_POR_VENDA).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
             </div>
           ))}
