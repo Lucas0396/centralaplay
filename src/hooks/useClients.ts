@@ -155,14 +155,14 @@ export function useClients() {
   }, [user, fetchClients]);
 
   const addClient = useCallback(
-    async (client: Omit<Client, "id" | "createdAt">) => {
-      if (!user) return;
+    async (client: Omit<Client, "id" | "createdAt">): Promise<boolean> => {
+      if (!user) return false;
       const duracaoDias = client.duracaoDias || 31;
       const expirationDate = calcularVencimento(client.painel, client.dataRenovacao, duracaoDias);
       const dbPlan = PLAN_TO_DB[client.plan];
       if (!dbPlan) {
         toast.error("Plano inválido.");
-        return;
+        return false;
       }
       const insertData = {
         user_id: user.id,
@@ -172,7 +172,7 @@ export function useClients() {
         plan: dbPlan,
         devices: client.devices,
         username: client.username || "",
-        
+
         start_date: client.startDate,
         data_renovacao: client.dataRenovacao,
         expiration_date: expirationDate,
@@ -190,7 +190,8 @@ export function useClients() {
         .single();
       if (error) {
         console.error("[APLAY] SUPABASE INSERT ERROR:", JSON.stringify(error, null, 2));
-        toast.error(`Erro do banco: ${error.message}`);
+        toast.error(`Erro ao cadastrar cliente: ${error.message}`);
+        return false;
       } else if (data) {
         setClients((prev) => [rowToClient(data as Record<string, unknown>), ...prev]);
         // Só registra transação financeira se houver valor pago > 0
@@ -219,29 +220,31 @@ export function useClients() {
         }
         if (client.painel === "XPRIME") await registerXprimeSale(data.id);
         toast.success("Cliente salvo com sucesso ✅");
+        return true;
       }
+      return false;
     },
     [user]
   );
 
   const updateClient = useCallback(
-    async (id: string, updates: Partial<Client>) => {
+    async (id: string, updates: Partial<Client>): Promise<boolean> => {
       // Validações antes do update
       if (!id) {
         toast.error("ID do cliente ausente.");
-        return;
+        return false;
       }
       if (updates.name !== undefined && !String(updates.name).trim()) {
         toast.error("Nome não pode ficar vazio.");
-        return;
+        return false;
       }
       if (updates.valorPlano !== undefined && Number.isNaN(Number(updates.valorPlano))) {
         toast.error("Valor do plano inválido.");
-        return;
+        return false;
       }
       if (updates.expirationDate !== undefined && updates.expirationDate && isNaN(new Date(updates.expirationDate).getTime())) {
         toast.error("Data de vencimento inválida.");
-        return;
+        return false;
       }
 
       const dbUpdates: Record<string, unknown> = {};
@@ -251,7 +254,7 @@ export function useClients() {
       if (updates.plan !== undefined) dbUpdates.plan = PLAN_TO_DB[updates.plan] ?? updates.plan;
       if (updates.devices !== undefined) dbUpdates.devices = updates.devices;
       if (updates.username !== undefined) dbUpdates.username = updates.username;
-      
+
       if (updates.startDate !== undefined) dbUpdates.start_date = updates.startDate;
       if (updates.dataRenovacao !== undefined) dbUpdates.data_renovacao = updates.dataRenovacao;
       if (updates.notes !== undefined) dbUpdates.notes = updates.notes;
@@ -288,6 +291,7 @@ export function useClients() {
       if (error) {
         console.error("[APLAY] Erro ao editar cliente:", error, "payload:", dbUpdates);
         toast.error(`Erro ao editar cliente: ${error.message}`);
+        return false;
       } else if (data) {
         setClients((prev) =>
           prev.map((c) => (c.id === id ? rowToClient(data as Record<string, unknown>) : c))
@@ -314,7 +318,9 @@ export function useClients() {
         }
 
         toast.success("Cliente atualizado com sucesso ✅");
+        return true;
       }
+      return false;
     },
     []
   );

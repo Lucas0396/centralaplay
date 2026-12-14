@@ -117,14 +117,18 @@ const Index = () => {
     refetchPayments();
   };
 
-  const handleSave = async (data: Omit<Client, "id" | "createdAt">) => {
+  const handleSave = async (data: Omit<Client, "id" | "createdAt">): Promise<boolean> => {
+    let success = false;
     if (editingClient) {
-      await updateClient(editingClient.id, data);
+      success = await updateClient(editingClient.id, data);
     } else {
-      await addClient(data);
+      success = await addClient(data);
       refetchPayments();
     }
-    setEditingClient(null);
+    if (success) {
+      setEditingClient(null);
+    }
+    return success;
   };
 
   const handleClose = () => {

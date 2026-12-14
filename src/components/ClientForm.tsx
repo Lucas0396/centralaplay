@@ -9,7 +9,7 @@ import {
 
 interface ClientFormProps {
   client?: Client | null;
-  onSave: (data: Omit<Client, "id" | "createdAt">) => void;
+  onSave: (data: Omit<Client, "id" | "createdAt">) => Promise<boolean> | boolean;
   onClose: () => void;
   onRenew?: (id: string) => Promise<void>;
 }
@@ -23,7 +23,7 @@ const defaultForm = {
   plan: "Básico" as ClientPlan,
   devices: 1,
   username: "",
-  
+
   startDate: new Date().toISOString().split("T")[0],
   dataRenovacao: new Date().toISOString().split("T")[0],
   expirationDate: "",
@@ -42,6 +42,7 @@ export function ClientForm({ client, onSave, onClose, onRenew }: ClientFormProps
   const [errors, setErrors] = useState<Partial<Record<keyof typeof defaultForm, string>>>({});
   const [renewing, setRenewing] = useState(false);
   const [renewed, setRenewed] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const canRenew = client && onRenew && ["expiring", "expired"].includes(getClientStatus(client.expirationDate));
 
@@ -142,11 +143,15 @@ export function ClientForm({ client, onSave, onClose, onRenew }: ClientFormProps
     return Object.keys(errs).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
-    onSave(form);
-    onClose();
+    setSubmitting(true);
+    const success = await onSave(form);
+    setSubmitting(false);
+    if (success !== false) {
+      onClose();
+    }
   };
 
   const set = (key: keyof typeof form, value: string | number | null) =>
@@ -331,12 +336,12 @@ export function ClientForm({ client, onSave, onClose, onRenew }: ClientFormProps
           )}
 
           <div className="flex gap-3 pt-2">
-            <button type="button" onClick={onClose} className="flex-1 py-2.5 px-4 rounded-lg border border-border text-muted-foreground hover:text-foreground hover:bg-muted/30 transition-colors text-sm font-medium">
+            <button type="button" onClick={onClose} disabled={submitting} className="flex-1 py-2.5 px-4 rounded-lg border border-border text-muted-foreground hover:text-foreground hover:bg-muted/35 transition-colors text-sm font-medium disabled:opacity-55">
               Cancelar
             </button>
-            <button type="submit" className="flex-1 py-2.5 px-4 rounded-lg bg-gradient-primary text-primary-foreground font-semibold text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-2 glow-primary">
-              <Save className="w-4 h-4" />
-              {client ? "Salvar alterações" : "Cadastrar cliente"}
+            <button type="submit" disabled={submitting} className="flex-1 py-2.5 px-4 rounded-lg bg-gradient-primary text-primary-foreground font-semibold text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-2 glow-primary disabled:opacity-55">
+              <Save className={`w-4 h-4 ${submitting ? "animate-spin" : ""}`} />
+              {submitting ? "Salvando..." : (client ? "Salvar alterações" : "Cadastrar cliente")}
             </button>
           </div>
         </form>
