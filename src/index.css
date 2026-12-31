@@ -166,3 +166,82 @@
     background: hsl(var(--status-expired-bg));
   }
 }
+
+
+/* Dashboard presentation presets — visual-only; all existing data and components stay intact. */
+.dashboard-greeting {
+  isolation: isolate;
+}
+.layout-modern #section-dashboard {
+  gap: 0.65rem;
+}
+.layout-modern #section-dashboard > * {
+  min-height: 108px;
+}
+.layout-modern .dashboard-greeting {
+  padding: 1.15rem 1.4rem;
+  border-left: 3px solid hsl(var(--primary));
+}
+.layout-modern > .space-y-8 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  align-items: start;
+  gap: 1rem;
+}
+.layout-modern > .space-y-8 > * {
+  min-width: 0;
+  margin-top: 0 !important;
+}
+.layout-modern > .space-y-8 > #section-ciclos {
+  grid-column: 1 / -1;
+}
+.layout-modern #section-receita,
+.layout-modern #section-ciclos {
+  padding: 0.9rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: 1rem;
+  background: hsl(var(--card) / 0.45);
+}
+.layout-executive #section-dashboard {
+  gap: 0.85rem;
+}
+.layout-executive #section-dashboard > * {
+  min-height: 126px;
+  border-top: 2px solid hsl(var(--primary) / 0.7);
+}
+.layout-executive .dashboard-greeting {
+  padding: 1.8rem;
+  background: linear-gradient(115deg, hsl(var(--card)), hsl(var(--primary) / 0.09));
+}
+.layout-executive > .space-y-8 {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.1rem;
+}
+.layout-executive > .space-y-8 > * {
+  min-width: 0;
+  margin-top: 0 !important;
+}
+.layout-executive > .space-y-8 > :first-child {
+  grid-column: 1 / -1;
+}
+.layout-executive #section-receita,
+.layout-executive #section-ciclos {
+  padding: 1rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: 1rem;
+  background: hsl(var(--card) / 0.55);
+  box-shadow: 0 8px 28px hsl(222 32% 3% / 0.08);
+}
+@media (max-width: 767px) {
+  .layout-modern > .space-y-8,
+  .layout-executive > .space-y-8 {
+    display: flex;
+    flex-direction: column;
+  }
+  .layout-modern > .space-y-8 > *,
+  .layout-executive > .space-y-8 > * {
+    width: 100%;
+  }
+}
