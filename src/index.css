@@ -245,3 +245,13 @@
     width: 100%;
   }
 }
+
+/* Executive layout prioritizes financial indicators immediately after the greeting. */
+.layout-executive {
+  display: flex;
+  flex-direction: column;
+}
+.layout-executive > .dashboard-greeting { order: 1; }
+.layout-executive > .space-y-8 { order: 2; }
+.layout-executive > #section-dashboard { order: 3; }
+.layout-executive > #section-vencimentos { order: 4; }
