@@ -372,3 +372,88 @@
     padding: 1.25rem;
   }
 }
+
+
+/* Aplicação completa dos presets aos painéis internos do Dashboard.
+   Os componentes financeiros e de vencimentos são aninhados dentro de wrappers,
+   portanto os estilos precisam alcançar seus cards descendentes, não só os 4 indicadores. */
+.dashboard-shell[data-dashboard-layout="modern"] .card-gradient,
+.dashboard-shell[data-dashboard-layout="executive"] .card-gradient {
+  transition: border-color .22s ease, box-shadow .22s ease, background .22s ease, border-radius .22s ease;
+}
+.dashboard-shell[data-dashboard-layout="modern"] #section-receita .grid > *,
+.dashboard-shell[data-dashboard-layout="modern"] #section-ciclos .card-gradient,
+.dashboard-shell[data-dashboard-layout="modern"] #section-vencimentos .card-gradient {
+  border-radius: 1rem;
+  border-color: hsl(var(--primary) / .2);
+  box-shadow: 0 4px 14px hsl(222 32% 3% / .045);
+}
+.dashboard-shell[data-dashboard-layout="modern"] #section-receita .grid > * {
+  padding: 1.15rem;
+  background: linear-gradient(145deg, hsl(var(--card)), hsl(var(--primary) / .035));
+}
+.dashboard-shell[data-dashboard-layout="modern"] #section-receita > .grid,
+.dashboard-shell[data-dashboard-layout="modern"] #section-ciclos .grid,
+.dashboard-shell[data-dashboard-layout="modern"] #section-vencimentos .grid {
+  gap: 1rem;
+}
+.dashboard-shell[data-dashboard-layout="modern"] #section-receita,
+.dashboard-shell[data-dashboard-layout="modern"] #section-ciclos,
+.dashboard-shell[data-dashboard-layout="modern"] #section-vencimentos {
+  min-width: 0;
+}
+.dashboard-shell[data-dashboard-layout="modern"] > .space-y-8 > .space-y-3:first-child {
+  padding: 1.1rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: 1.2rem;
+  background: hsl(var(--card) / .45);
+}
+.dashboard-shell[data-dashboard-layout="modern"] #section-vencimentos {
+  padding: 1rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: 1.2rem;
+  background: hsl(var(--card) / .5);
+}
+
+.dashboard-shell[data-dashboard-layout="executive"] > .space-y-8 > .space-y-3:first-child {
+  padding: 1.35rem;
+  border: 1px solid hsl(var(--primary) / .25);
+  border-radius: 1.35rem;
+  background: linear-gradient(130deg, hsl(var(--card)), hsl(var(--primary) / .07));
+}
+.dashboard-shell[data-dashboard-layout="executive"] #section-receita .grid > *,
+.dashboard-shell[data-dashboard-layout="executive"] #section-ciclos .card-gradient,
+.dashboard-shell[data-dashboard-layout="executive"] #section-vencimentos .card-gradient {
+  border-radius: 1.15rem;
+  border: 1px solid hsl(var(--primary) / .2);
+  box-shadow: 0 8px 22px hsl(222 32% 3% / .08);
+}
+.dashboard-shell[data-dashboard-layout="executive"] #section-receita .grid > * {
+  min-height: 118px;
+  padding: 1.25rem;
+  background: linear-gradient(150deg, hsl(var(--card)), hsl(var(--primary) / .055));
+}
+.dashboard-shell[data-dashboard-layout="executive"] #section-receita > .grid,
+.dashboard-shell[data-dashboard-layout="executive"] #section-ciclos .grid,
+.dashboard-shell[data-dashboard-layout="executive"] #section-vencimentos .grid {
+  gap: 1.15rem;
+}
+.dashboard-shell[data-dashboard-layout="executive"] #section-vencimentos {
+  padding: 1.25rem;
+  border: 1px solid hsl(var(--primary) / .22);
+  border-radius: 1.35rem;
+  background: linear-gradient(145deg, hsl(var(--card)), hsl(var(--primary) / .035));
+  box-shadow: 0 10px 28px hsl(222 32% 3% / .07);
+}
+.dashboard-shell[data-dashboard-layout="executive"] #section-receita h3,
+.dashboard-shell[data-dashboard-layout="executive"] #section-ciclos h3,
+.dashboard-shell[data-dashboard-layout="executive"] #section-vencimentos h3 {
+  letter-spacing: .12em;
+}
+@media (max-width: 640px) {
+  .dashboard-shell[data-dashboard-layout="modern"] #section-receita .grid > *,
+  .dashboard-shell[data-dashboard-layout="executive"] #section-receita .grid > * {
+    min-height: 0;
+    padding: 1rem;
+  }
+}
