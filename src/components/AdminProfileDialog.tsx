@@ -75,7 +75,7 @@ export function AdminProfileDialog({ displayName, email, layout, onSaved }: Admi
           <label className="block text-xs text-muted-foreground">E-mail cadastrado
             <input className="form-input mt-1 opacity-70" value={email} readOnly aria-label="E-mail cadastrado" />
           </label>
-          <p className="text-xs text-muted-foreground">O e-mail da conta é exibido no cabeçalho de autenticação e não pode ser alterado por esta tela.</p>
+          <p className="text-xs text-muted-foreground">O e-mail da conta é apenas informativo e não pode ser alterado por esta tela.</p>
           <div className="border-t border-border pt-3 space-y-2">
             <p className="text-xs font-semibold flex items-center gap-2"><LockKeyhole className="w-3.5 h-3.5" /> Alterar senha</p>
             <div className="relative">
