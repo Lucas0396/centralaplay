@@ -16,7 +16,8 @@ import { RevenueTrend } from "@/components/RevenueTrend";
 import { LiveProjectionCard } from "@/components/LiveProjectionCard";
 import { UnitvRechargePanel } from "@/components/UnitvRechargePanel";
 import { Plus, Search, Tv2, Filter, LogOut, Loader2, BarChart3, Menu, LayoutDashboard, Wallet, RefreshCw, Users, CalendarClock, X, XCircle, ArrowLeft } from "lucide-react";
-import { ThemeToggle } from "@/components/ThemeToggle";
+import { AdminProfileDialog, DashboardLayout } from "@/components/AdminProfileDialog";
+import { DashboardGreeting } from "@/components/DashboardGreeting";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -31,6 +32,9 @@ const Index = () => {
   const { recharges, addRecharge, closeRecharge, updateCycleProgress } = useRecharges();
   const xprime = useXprimeRecharges();
   const { user, signOut } = useAuth();
+  const displayName = String(user?.user_metadata?.display_name || user?.email?.split("@")[0] || "Administrador");
+  const savedLayout = user?.user_metadata?.dashboard_layout;
+  const dashboardLayout: DashboardLayout = savedLayout === "modern" || savedLayout === "executive" ? savedLayout : "classic";
   const [showForm, setShowForm] = useState(false);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
   const [search, setSearch] = useState("");
@@ -147,7 +151,7 @@ const Index = () => {
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
               <SheetTrigger asChild>
                 <button
@@ -209,16 +213,12 @@ const Index = () => {
                 </div>
               </SheetContent>
             </Sheet>
-            <div className="w-9 h-9 rounded-lg bg-gradient-primary flex items-center justify-center glow-primary">
-              <Tv2 className="w-5 h-5 text-primary-foreground" />
-            </div>
-            <div>
+            <div className="ml-1">
               <h1 className="font-bold text-foreground text-lg leading-none">APLAY Central</h1>
-              <p className="text-muted-foreground text-xs">{user?.email}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <ThemeToggle />
+            <AdminProfileDialog displayName={displayName} email={user?.email ?? ""} layout={dashboardLayout} onSaved={() => { /* Auth metadata is refreshed by Supabase */ }} />
             <button
               onClick={() => navigate("/reports")}
               className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-lg border border-border text-muted-foreground hover:text-foreground hover:bg-muted/30 text-sm font-medium transition-colors"
@@ -244,7 +244,7 @@ const Index = () => {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      <main data-dashboard-layout={dashboardLayout} className={`dashboard-shell max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6 layout-${dashboardLayout}`}>
         {secao !== "dashboard" && (
           <div className="flex items-center gap-3">
             <button
@@ -256,6 +256,8 @@ const Index = () => {
             <h2 className="text-lg font-bold text-foreground">{currentItem.label}</h2>
           </div>
         )}
+
+        {secao === "dashboard" && <DashboardGreeting name={displayName} />}
 
         {/* Stats */}
         {(secao === "dashboard" || secao === "clientes") && <div id="section-dashboard" className="grid grid-cols-2 lg:grid-cols-4 gap-3 scroll-mt-20">
