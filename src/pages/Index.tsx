@@ -16,7 +16,7 @@ import { RevenueTrend } from "@/components/RevenueTrend";
 import { LiveProjectionCard } from "@/components/LiveProjectionCard";
 import { UnitvRechargePanel } from "@/components/UnitvRechargePanel";
 import { Plus, Search, Tv2, Filter, LogOut, Loader2, BarChart3, Menu, LayoutDashboard, Wallet, RefreshCw, Users, CalendarClock, X, XCircle, ArrowLeft } from "lucide-react";
-import { AdminProfileDialog, DashboardLayout } from "@/components/AdminProfileDialog";
+import { AdminProfileDialog, type DashboardLayout } from "@/components/AdminProfileDialog";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { DashboardGreeting } from "@/components/DashboardGreeting";
 import { useNavigate, useSearchParams } from "react-router-dom";
