@@ -27,8 +27,7 @@ export const PLAN_CONFIGS: Record<ClientPainel, PlanConfig[]> = {
   ],
   LIVE: [
     { nome: "Básico", duracaoDias: 31, valor: 25, descricao: "Mensal" },
-    { nome: "Plus", duracaoDias: 90, valor: 98, descricao: "3 meses" },
-    { nome: "Família", duracaoDias: 90, valor: 119, descricao: "3 meses" },
+    { nome: "Plus", duracaoDias: 90, valor: 65, descricao: "3 meses" },
   ],
 };
 
