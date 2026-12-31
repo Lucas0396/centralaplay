@@ -29,6 +29,10 @@ export function ExpirationSection({ title, icon, clients, accentClass, onRenew, 
   if (clients.length === 0) return null;
 
   const sorted = [...clients].sort((a, b) => {
+    // Vencidos: vencimento mais recente primeiro; demais listas mantêm a prioridade atual.
+    if (variant === "expired") {
+      return new Date(b.expirationDate).getTime() - new Date(a.expirationDate).getTime();
+    }
     const priorityOrder = { high: 0, medium: 1, low: 2 };
     const pDiff = priorityOrder[getRenewalPriority(a)] - priorityOrder[getRenewalPriority(b)];
     if (pDiff !== 0) return pDiff;
