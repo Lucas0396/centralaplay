@@ -15,11 +15,12 @@ const layouts: { id: DashboardLayout; name: string; description: string }[] = [
 
 interface AdminProfileDialogProps {
   displayName: string;
+  email: string;
   layout: DashboardLayout;
   onSaved: (name: string, layout: DashboardLayout) => void;
 }
 
-export function AdminProfileDialog({ displayName, layout, onSaved }: AdminProfileDialogProps) {
+export function AdminProfileDialog({ displayName, email, layout, onSaved }: AdminProfileDialogProps) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(displayName);
   const [selectedLayout, setSelectedLayout] = useState<DashboardLayout>(layout);
@@ -72,7 +73,7 @@ export function AdminProfileDialog({ displayName, layout, onSaved }: AdminProfil
             <input className="form-input mt-1" value={name} maxLength={60} onChange={e => setName(e.target.value)} placeholder="Nome do administrador" />
           </label>
           <label className="block text-xs text-muted-foreground">E-mail cadastrado
-            <input className="form-input mt-1 opacity-70" value={supabase.auth.getUser ? (typeof window !== "undefined" ? "" : "") : ""} readOnly aria-label="E-mail cadastrado" />
+            <input className="form-input mt-1 opacity-70" value={email} readOnly aria-label="E-mail cadastrado" />
           </label>
           <p className="text-xs text-muted-foreground">O e-mail da conta é exibido no cabeçalho de autenticação e não pode ser alterado por esta tela.</p>
           <div className="border-t border-border pt-3 space-y-2">
