@@ -214,7 +214,7 @@ const Index = () => {
                 </div>
               </SheetContent>
             </Sheet>
-            <div className="ml-1">
+            <div>
               <h1 className="font-bold text-foreground text-lg leading-none">APLAY Central</h1>
             </div>
           </div>
